@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rift Squad Sprite Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly workbench, quiet so the pixels are the loudest thing on screen.
+   IDEA: the game's own hero card turned into a drawing board.
+   PICTURE: the hero's pixel grid, big, with a live breathing preview beside it.
+   COLOUR and TYPE: the game's night purple, gold accent; Pixelify Sans for labels, system text for help.
+   LAYOUT: phone first: heroes strip, grid, tools, colours, preview + save. Two columns above 900px. */
+:root{color-scheme:dark;--bg:#17102e;--panel:#231a45;--panel2:#2d2257;--ink:#f3eefc;--dim:#b9aee0;--gold:#ffd23f;--tile:#5f46a0;--line:#3b2f6e;--ok:#5fe08a;--warn:#ff8a6b}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+h1,.btn,.hero b,.lab{font-family:'Pixelify Sans',system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.01em}
+#status{margin-left:auto;font-size:13px;color:var(--dim);text-align:right}
+#status.dirty{color:var(--gold)}#status.saved{color:var(--ok)}#status.err{color:var(--warn)}
+.heroes{display:flex;gap:8px;overflow-x:auto;padding:6px 14px 10px;scroll-snap-type:x proximity}
+.hero{flex:none;width:66px;border:2px solid transparent;background:var(--panel);border-radius:10px;padding:4px 2px 5px;color:var(--ink);text-align:center;cursor:pointer;position:relative;scroll-snap-align:start}
+.hero canvas{width:48px;height:44px;image-rendering:pixelated;display:block;margin:0 auto}
+.hero b{display:block;font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero.on{border-color:var(--gold);background:var(--panel2)}
+.hero i{position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--gold);display:none}
+.hero.edited i{display:block}
+.work{display:grid;gap:12px;padding:0 14px 24px}
+@media(min-width:900px){.work{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--panel);border-radius:14px;padding:12px}
+.gridwrap{overflow:auto;max-height:72vh;border-radius:8px;background:#120c24}
+#grid{display:block;margin:0 auto;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+.gridwrap.move #grid{touch-action:auto;cursor:grab}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;min-width:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--panel2);color:var(--ink);font-size:15px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:focus-visible,.sw:focus-visible,.hero:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.on{background:var(--gold);color:#1c1430;border-color:var(--gold)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{min-height:44px;padding:0 10px;font-size:14px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 8px}
+.tools .btn{min-width:0;padding:0 4px}
+.btn.big{min-height:52px;font-size:18px;flex:1}
+.btn.save{background:var(--gold);color:#1c1430;border-color:var(--gold)}
+.btn.ghost{background:transparent}
+.lab{font-size:13px;color:var(--dim);margin:12px 0 6px}
+.lab:first-child{margin-top:0}
+.zoom{margin-left:auto}
+.pal{display:flex;flex-wrap:wrap;gap:5px}
+.sw{width:38px;height:38px;border-radius:8px;border:2px solid rgba(255,255,255,.18);cursor:pointer;padding:0;position:relative}
+.sw.on{border:3px solid var(--gold);box-shadow:0 0 0 2px #1c1430 inset}
+.sw.clear{background:repeating-conic-gradient(#3a2e66 0 25%,#251c4a 0 50%) 0 0/12px 12px}
+.prev{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.pv{display:grid;gap:4px;justify-items:center;font-size:12px;color:var(--dim)}
+.pv canvas{background:var(--tile);border-radius:10px;image-rendering:pixelated;width:144px;height:132px}
+.help{font-size:13px;color:var(--dim);margin:8px 0 0}
+textarea{width:100%;height:110px;margin-top:8px;background:#120c24;color:var(--ink);border:2px solid var(--line);border-radius:8px;font:12px/1.3 ui-monospace,monospace;display:none}
+.confirm{color:var(--warn)}
+@media(prefers-reduced-motion:reduce){.pv canvas{animation:none}}
+</style>
+</head>
+<body>
+<header><h1>Sprite Editor</h1><div id="status">Loading…</div></header>
+<nav class="heroes" id="heroes" aria-label="Heroes"></nav>
+<main class="work">
+  <section class="card" aria-label="Drawing board">
+    <div class="row" style="margin-bottom:8px">
+      <span class="lab" id="heroName" style="margin:0;font-size:17px;color:var(--ink)"></span>
+      <span class="zoom row"><button class="btn sm" id="zoomOut" aria-label="Zoom out">−</button><button class="btn sm" id="zoomIn" aria-label="Zoom in">+</button></span>
+    </div>
+    <div class="gridwrap" id="gw"><canvas id="grid"></canvas></div>
+    <div class="row tools" id="tools">
+      <button class="btn sm on" data-tool="paint">Paint</button>
+      <button class="btn sm" data-tool="erase">Erase</button>
+      <button class="btn sm" data-tool="pick">Pick</button>
+      <button class="btn sm" data-tool="fill">Fill</button>
+      <button class="btn sm" id="mirror" aria-pressed="false">Mirror</button>
+      <button class="btn sm" data-tool="move">Move</button>
+      <button class="btn sm" id="undo">Undo</button>
+      <button class="btn sm" id="redo">Redo</button>
+    </div>
+    <div class="pal" id="pal"></div>
+  </section>
+  <section class="card" aria-label="Colours, preview and saving">
+    <div class="lab">More</div>
+    <div class="row">
+      <button class="btn" id="addCol">Add colour</button>
+      <button class="btn" id="chgCol">Change this colour</button>
+      <button class="btn" id="gridBtn" aria-pressed="true">Grid: on</button>
+      <input type="color" id="colIn" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" aria-hidden="true" tabindex="-1">
+    </div>
+    <p class="help">Tap a square to paint it. Mirror paints the other side too, so both halves match. Pick grabs a colour from the sprite. "Change this colour" recolours every pixel that uses the selected colour. When zoomed in, use Move to slide the picture around.</p>
+    <div class="lab">Preview</div>
+    <div class="prev">
+      <div class="pv"><canvas id="pvNew" width="24" height="22"></canvas><span>Your version</span></div>
+      <div class="pv"><canvas id="pvOld" width="24" height="22"></canvas><span>In the game now</span></div>
+      <button class="btn" id="play">Pause</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn big save" id="save">Save</button>
+      <button class="btn ghost" id="revert">Start over</button>
+      <button class="btn ghost" id="copy">Copy code</button>
+    </div>
+    <p class="help" id="saveHelp">Save keeps your version here. Then tell Claude "pull my sprite edits" and it goes into the game.</p>
+    <textarea id="code" readonly aria-label="Sprite code"></textarea>
+  </section>
+</main>
+<script>
+{
+const HEROES = /*HEROES*/[];
+const A = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', EYE = '#283040';
+const $ = s => document.querySelector(s);
+const work = {};          // per-hero working copy: {pal, px(Int16Array), undo, redo}
+const saved = {};         // hero id -> saved doc data from the database
+let cur = null, tool = 'paint', sel = 0, mirror = false, zoom = 1, showGrid = true, playing = true, db = null;
+
+const parse = h => { const W = h.w, H = h.h, px = new Int16Array(W * H).fill(-1);
+  h.rows.forEach((r, y) => { for (let x = 0; x < W; x++) { const c = r[x]; if (c && c !== '.') px[y * W + x] = A.indexOf(c); } });
+  return px; };
+const rowsOf = (w, h = cur) => { const W = h.w, H = h.h, out = [];
+  for (let y = 0; y < H; y++) { let s = ''; for (let x = 0; x < W; x++) { const v = w.px[y * W + x]; s += v < 0 ? '.' : A[v]; } out.push(s); } return out; };
+const base = id => HEROES.find(h => h.id === id);
+function getWork(id) {
+  if (!work[id]) { const h = base(id), s = saved[id];
+    const src = s && Array.isArray(s.rows) && Array.isArray(s.pal) ? { ...h, rows: s.rows.map(String), pal: s.pal.map(String) } : h;
+    work[id] = { pal: src.pal.slice(), px: parse(src), undo: [], redo: [] }; }
+  return work[id]; }
+const sig = (w, h) => JSON.stringify([w.pal, rowsOf(w, h)]);
+const isDirty = id => { const w = work[id]; if (!w) return false; const s = saved[id]; const h = base(id);
+  return sig(w, h) !== JSON.stringify(s ? [s.pal, s.rows] : [h.pal, h.rows]); };
+
+// ---------- hero strip ----------
+function thumb(cv, h, w) { cv.width = h.w; cv.height = h.h; const g = cv.getContext('2d'); g.clearRect(0, 0, h.w, h.h);
+  for (let y = 0; y < h.h; y++) for (let x = 0; x < h.w; x++) { const v = w.px[y * h.w + x]; if (v >= 0) { g.fillStyle = w.pal[v]; g.fillRect(x, y, 1, 1); } } }
+function drawStrip() {
+  $('#heroes').innerHTML = HEROES.map(h => `<button class="hero" data-id="${h.id}"><i></i><canvas></canvas><b></b></button>`).join('');
+  document.querySelectorAll('.hero').forEach(b => { const h = base(b.dataset.id); b.querySelector('b').textContent = h.name;
+    thumb(b.querySelector('canvas'), h, getWork(h.id)); b.onclick = () => pick(h.id); });
+  markStrip(); }
+function markStrip() { document.querySelectorAll('.hero').forEach(b => { const id = b.dataset.id;
+  b.classList.toggle('on', cur && id === cur.id); b.classList.toggle('edited', !!saved[id] || isDirty(id)); }); }
+
+// ---------- board ----------
+const cv = $('#grid'), g = cv.getContext('2d');
+function cell() { const avail = $('#gw').clientWidth || 340; return Math.max(8, Math.floor(Math.min(avail / cur.w, innerHeight * 0.62 / cur.h))) * zoom; }
+function drawGrid() {
+  const w = getWork(cur.id), W = cur.w, H = cur.h, c = cell(); cv.width = W * c; cv.height = H * c;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    g.fillStyle = (x + y) % 2 ? '#5f46a0' : '#5a419a'; g.fillRect(x * c, y * c, c, c);
+    const v = w.px[y * W + x]; if (v >= 0) { g.fillStyle = w.pal[v]; g.fillRect(x * c, y * c, c, c); } }
+  if (showGrid) { g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1; g.beginPath();
+    for (let x = 1; x < W; x++) { g.moveTo(x * c + .5, 0); g.lineTo(x * c + .5, H * c); }
+    for (let y = 1; y < H; y++) { g.moveTo(0, y * c + .5); g.lineTo(W * c, y * c + .5); } g.stroke();
+    g.strokeStyle = 'rgba(255,210,63,.55)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(W / 2 * c + .5, 0); g.lineTo(W / 2 * c + .5, H * c); g.stroke(); g.setLineDash([]); }
+}
+function snapshot() { const w = getWork(cur.id); w.undo.push({ pal: w.pal.slice(), px: w.px.slice() }); if (w.undo.length > 120) w.undo.shift(); w.redo = []; }
+function setPx(x, y, v) { const w = getWork(cur.id), W = cur.w; if (x < 0 || y < 0 || x >= W || y >= cur.h) return;
+  w.px[y * W + x] = v; if (mirror) w.px[y * W + (W - 1 - x)] = v; }
+function fill(x, y, v) { const w = getWork(cur.id), W = cur.w, H = cur.h, t = w.px[y * W + x]; if (t === v) return;
+  const st = [[x, y]]; while (st.length) { const [a, b] = st.pop(); if (a < 0 || b < 0 || a >= W || b >= H || w.px[b * W + a] !== t) continue;
+    w.px[b * W + a] = v; st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); } }
+let down = false;
+function at(e) { const r = cv.getBoundingClientRect(), c = r.width / cur.w; return [Math.floor((e.clientX - r.left) / c), Math.floor((e.clientY - r.top) / c)]; }
+function apply(e, first) { const [x, y] = at(e);
+  if (tool === 'pick') { const v = getWork(cur.id).px[y * cur.w + x]; if (v >= 0) { sel = v; setTool('paint'); drawPal(); } return; }
+  if (tool === 'fill') { if (!first) return; fill(x, y, sel); if (mirror) fill(cur.w - 1 - x, y, sel); }
+  else setPx(x, y, tool === 'erase' ? -1 : sel);
+  changed(); }
+cv.addEventListener('pointerdown', e => { if (tool === 'move') return; e.preventDefault(); cv.setPointerCapture(e.pointerId); down = true;
+  if (tool !== 'pick') snapshot(); apply(e, true); });
+cv.addEventListener('pointermove', e => { if (down && tool !== 'fill' && tool !== 'pick') apply(e, false); });
+const up = () => { down = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+function changed() { drawGrid(); const b = document.querySelector(`.hero[data-id="${cur.id}"] canvas`); if (b) thumb(b, cur, getWork(cur.id));
+  status(); markStrip(); undoBtns(); }
+function undoBtns() { const w = getWork(cur.id); $('#undo').disabled = !w.undo.length; $('#redo').disabled = !w.redo.length; }
+function step(from, to) { const w = getWork(cur.id); if (!w[from].length) return; w[to].push({ pal: w.pal.slice(), px: w.px.slice() });
+  const s = w[from].pop(); w.pal = s.pal; w.px = s.px; if (sel >= w.pal.length) sel = 0; drawPal(); changed(); }
+$('#undo').onclick = () => step('undo', 'redo'); $('#redo').onclick = () => step('redo', 'undo');
+
+// ---------- tools + palette ----------
+function setTool(t) { tool = t; document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  $('#gw').classList.toggle('move', t === 'move'); }
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$('#mirror').onclick = () => { mirror = !mirror; $('#mirror').classList.toggle('on', mirror); $('#mirror').setAttribute('aria-pressed', mirror); };
+$('#gridBtn').onclick = () => { showGrid = !showGrid; $('#gridBtn').textContent = 'Grid: ' + (showGrid ? 'on' : 'off'); $('#gridBtn').setAttribute('aria-pressed', showGrid); drawGrid(); };
+$('#zoomIn').onclick = () => { zoom = Math.min(4, zoom + 1); drawGrid(); };
+$('#zoomOut').onclick = () => { zoom = Math.max(1, zoom - 1); drawGrid(); };
+function drawPal() { const w = getWork(cur.id);
+  $('#pal').innerHTML = w.pal.map((c, i) => `<button class="sw" data-i="${i}" aria-label="Colour ${i + 1}"></button>`).join('');
+  document.querySelectorAll('.sw').forEach(b => { const i = +b.dataset.i; b.style.background = w.pal[i]; b.classList.toggle('on', i === sel);
+    b.onclick = () => { sel = i; if (tool === 'erase' || tool === 'pick') setTool('paint'); drawPal(); }; }); }
+let colMode = 'add';
+const colIn = $('#colIn');
+$('#addCol').onclick = () => { colMode = 'add'; colIn.value = '#ffffff'; colIn.click(); };
+$('#chgCol').onclick = () => { colMode = 'change'; colIn.value = getWork(cur.id).pal[sel] || '#ffffff'; colIn.click(); };
+colIn.addEventListener('change', () => { const w = getWork(cur.id), v = colIn.value; snapshot();
+  if (colMode === 'add') { if (w.pal.length >= A.length) { status('That hero already has the most colours allowed.', 'err'); return; } w.pal.push(v); sel = w.pal.length - 1; setTool('paint'); }
+  else w.pal[sel] = v;
+  drawPal(); changed(); });
+
+// ---------- live preview (same breathing as the game) ----------
+function layers(pal, px, h) { const W = h.w, H = h.h; let foot = H - 1;
+  while (foot > 0 && !px.slice(foot * W, foot * W + W).some(v => v >= 0)) foot--;
+  let fx0 = W, fx1 = -1; for (let x = 0; x < W; x++) if (px[foot * W + x] >= 0) { fx0 = Math.min(fx0, x); fx1 = Math.max(fx1, x); }
+  const front = h.front || [], inB = (x, y) => front.some(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
+  const L = { body: [], legs: [], front: [] };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = px[y * W + x]; if (v < 0) continue;
+    (inB(x, y) ? L.front : (y > foot - 3 && x >= fx0 && x <= fx1) ? L.legs : L.body).push([x, y, pal[v]]); }
+  return L; }
+function blinkCol(pal, px, h, x, y, col) { const W = h.w, isEye = c => (c || '').toLowerCase() === EYE;
+  const cAt = (xx, yy) => { const v = yy >= 0 && yy < h.h ? px[yy * W + xx] : -1; return v >= 0 ? pal[v] : null; };
+  const ac = cAt(x, y - 1);
+  if (isEye(col) && isEye(cAt(x, y + 1)) && !isEye(ac)) return ac || col;   // top of a 2-tall eye closes, like the game
+  if ((h.blink || []).some(p => p[0] === x && p[1] === y)) return ac || col;
+  return col; }
+function drawPv(canvas, pal, px, h, br, blink) { canvas.width = h.w; canvas.height = h.h; const c = canvas.getContext('2d'); c.clearRect(0, 0, h.w, h.h);
+  const L = layers(pal, px, h);
+  const put = (arr, dy) => arr.forEach(([x, y, col]) => { c.fillStyle = blink ? blinkCol(pal, px, h, x, y, col) : col; c.fillRect(x, y + dy, 1, 1); });
+  put(L.body, br); put(L.legs, 0); put(L.front, br); }
+let t0 = performance.now(), frozen = 0;
+function tick(now) { if (cur) { const t = playing ? (now - t0) / 1000 : frozen;
+    const br = Math.sin(t * 4.6) > 0.35 ? 1 : 0, blink = (t % 2.6) > 2.4;
+    const w = getWork(cur.id); drawPv($('#pvNew'), w.pal, w.px, cur, br, blink);
+    const gm = cur.game ? { ...cur, ...cur.game, w: cur.w } : cur; drawPv($('#pvOld'), gm.pal, gamepx || (gamepx = parse(gm)), gm, br, blink); }
+  requestAnimationFrame(tick); }
+let gamepx = null;
+function drawOld() { gamepx = null; }
+$('#play').onclick = () => { playing = !playing; if (!playing) frozen = (performance.now() - t0) / 1000; else t0 = performance.now() - frozen * 1000; $('#play').textContent = playing ? 'Pause' : 'Play'; };
+
+// ---------- save / revert / copy ----------
+function code() { const w = getWork(cur.id); return JSON.stringify({ id: cur.id, w: cur.w, h: cur.h, pal: w.pal, rows: rowsOf(w), front: cur.front || [], blink: cur.blink || [] }); }
+function status(msg, kind) { const s = $('#status'); s.className = '';
+  if (msg) { s.textContent = msg; if (kind) s.classList.add(kind); return; }
+  if (!cur) return;
+  if (isDirty(cur.id)) { s.textContent = 'Unsaved changes'; s.classList.add('dirty'); }
+  else if (saved[cur.id]) { s.textContent = 'Saved'; s.classList.add('saved'); }
+  else s.textContent = cur.draft ? 'Latest draft' : 'Same as the game'; }
+let saving = false;
+$('#save').onclick = async () => { if (!cur || saving) return;
+  if (!db) { status('Saving isn’t available here. Use Copy code.', 'err'); showCode(); return; }
+  saving = true; $('#save').disabled = true; status('Saving…');
+  const id = cur.id, w = getWork(id), body = { id, name: cur.name, w: cur.w, h: cur.h, pal: w.pal.slice(), rows: rowsOf(w), front: cur.front || [], blink: cur.blink || [], savedAt: new Date().toISOString() };
+  try { await db.doc('sprites/' + id).set(body); saved[id] = body; status(); markStrip(); }
+  catch (e) { status(e && e.code === 'quota_exceeded' ? 'The save space is full.' : 'Couldn’t save. Try again.', 'err'); }
+  saving = false; $('#save').disabled = false; };
+let revertArm = 0;
+$('#revert').onclick = () => { if (!cur) return;
+  if (Date.now() - revertArm > 3000) { revertArm = Date.now(); $('#revert').textContent = 'Tap again to start over'; $('#revert').classList.add('confirm');
+    setTimeout(() => { $('#revert').textContent = 'Start over'; $('#revert').classList.remove('confirm'); }, 3000); return; }
+  revertArm = 0; $('#revert').textContent = 'Start over'; $('#revert').classList.remove('confirm');
+  snapshot(); const w = getWork(cur.id); w.pal = cur.pal.slice(); w.px = parse(cur); sel = 0; drawPal(); changed(); };
+function showCode() { const t = $('#code'); t.style.display = 'block'; t.value = code(); t.focus(); t.select(); }
+$('#copy').onclick = async () => { try { await navigator.clipboard.writeText(code()); status('Copied. Paste it to Claude.', 'saved'); } catch { showCode(); status('Select the code below and copy it.'); } };
+
+// ---------- start ----------
+function pick(id) { cur = base(id); sel = 0; $('#heroName').textContent = cur.name + (cur.draft ? ' (latest draft)' : '');
+  drawGrid(); drawPal(); drawOld(); status(); markStrip(); undoBtns(); $('#code').style.display = 'none';
+  const b = document.querySelector(`.hero[data-id="${id}"]`); if (b) b.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+window.addEventListener('resize', () => cur && drawGrid());
+drawStrip(); pick(HEROES[0].id); requestAnimationFrame(tick);
+(async () => {
+  try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { $('#saveHelp').textContent = 'Saving needs the page opened on claude.ai. You can still use Copy code and paste it to Claude.'; status(); return; }
+  const timer = setTimeout(() => status('Can’t reach your saved edits yet.', 'err'), 10000);
+  try { const snap = await db.collection('sprites').get(); clearTimeout(timer);
+    snap.docs.forEach(d => { const v = d.data(); if (v && base(d.id)) saved[d.id] = v; });
+    Object.keys(saved).forEach(id => { if (!isDirty(id) || !work[id] || !work[id].undo.length) { delete work[id]; } });
+    drawStrip(); pick(cur.id); }
+  catch (e) { clearTimeout(timer); status('Couldn’t load saved edits.', 'err'); }
+})();
+}
+</script>
+</body>
+</html>
