@@ -902,6 +902,30 @@ img.sm { width: 12px; height: 12px; }
 .mrow .mt b { font-size: 25px; } .mrow .mt small { font-size: 16px; color: #c9c0f0; } .mrow .mt em { font-style: normal; font-size: 16px; color: #ffd23f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mrow .mt em img { width: 13px; height: 13px; vertical-align: -1px; }
 .mrow .mck img { width: 24px; height: 24px; } .mrow .btn.sm { flex: none; }
 .duelbtn .drow .tiny img { width: 12px; height: 12px; vertical-align: -1px; }
+
+/* ability shop (setup): a hero's 3 abilities, extra ones cost a Rift Orb */
+#battle .binfo.shop { max-height: none; min-height: 0; display: block; padding: 6px; }
+.abshop { display: flex; flex-direction: column; gap: 5px; }
+.abs-top { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #b9aee0; }
+.abs-top .bslots { align-self: center; }
+.abs-row { display: flex; gap: 5px; }
+.abx { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 3px 4px; border-radius: 10px; border: 3px solid #ffffff30; background: #2a2155; color: #fff; font: inherit; cursor: pointer; }
+.abx img.ib { width: 26px !important; height: 26px !important; }
+.abx b { font-size: 14px; line-height: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abx small { font-size: 13px; line-height: 1.1; display: flex; align-items: center; gap: 2px; }
+.abx .orbs.inl { display: inline-flex; } .abx .orbs.inl img { width: 12px; height: 12px; }
+.abx.free { border-color: #5fe08a; } .abx.free small { color: #5fe08a; }
+.abx.on { border-color: #8cc6ff; } .abx.on small { color: #8cc6ff; }
+.abx.buy { border-color: #ffd23f; background: #0007; } .abx.buy small { color: #ffd23f; }
+.abx.buy.off { opacity: .5; }
+.abx.locked { opacity: .45; background: #0007; } .abx.locked small { color: #b9aee0; }
+.abx.cur { box-shadow: 0 0 0 2px #fff inset; }
+.abs-d { font-size: 14px; line-height: 1.2; color: #d8d0f0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.abs-d .tag.sm { font-size: 12px; }
+.abmore { margin-left: 4px; display: inline-flex; } .abmore img { width: 18px; height: 18px; }
+.abpips { color: #d6b3ff; display: inline-flex; align-items: center; gap: 3px; }
+.abpips i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #b36bff; display: inline-block; box-sizing: border-box; }
+.abpips i.on { background: #b36bff; }
 </style>
 </head>
 <body>
@@ -1195,7 +1219,10 @@ const SQUAD_SIZE = 6; // Captain + 5
 const SLOT_START = 5, SLOT_MAX = 9, COMEBACK_SLOTS = 1;
 function slotCap(round) { return Math.min(SLOT_START + Math.max(0, round - 1), SLOT_MAX); }
 function heroCost(hid) { return (HERO[hid] && HERO[hid].cost) || 2; }
-function slotsUsed(list) { return list.reduce((n, h) => n + heroCost(h.hid || h), 0); }
+// in a match, a hero's other abilities can be switched on for Rift Orbs (its equipped one is free), up to all 3
+const AB_ORB = 1, AB_MAX_EXTRA = 2;
+const exOf = h => (h && h.ex) || [];
+function slotsUsed(list) { return list.reduce((n, h) => n + heroCost(h.hid || h) + exOf(h).length * AB_ORB, 0); }
 // bigger heroes are built stronger: health and damage grow with cost
 const COST_HP = { 1: 0.85, 2: 1.3, 3: 1.8, 4: 1.8 }, COST_DMG = { 1: 0, 2: 0, 3: 0, 4: 0 };
 
@@ -1423,17 +1450,21 @@ function mkSt() {
 }
 function makeUnit(s, uid, hid, side, ab, x, y, opts) {
   opts = opts || {};
-  const st = heroStats(hid), H = HERO[hid], A = ab ? ABILITIES[ab] : null;
-  const cd = A && A.kind === 'charge' ? A.cd : 1e9;
+  const st = heroStats(hid), H = HERO[hid];
+  const abs = [ab, ...(opts.ex || [])].filter((a, k, l) => a && ABILITIES[a] && l.indexOf(a) === k); ab = abs[0] || null;
+  const chs = abs.filter(a => ABILITIES[a].kind === 'charge').map(a => ({ ab: a, cd: ABILITIES[a].cd, charge: ABILITIES[a].cd * (opts.charge0 || 0.3) }));
+  const cd = chs.length ? chs[0].cd : 1e9;
   const maxHp = opts.hp || Math.max(1, Math.round((st.hp + (opts.hpAdd || 0)) * (opts.hpMul || 1)));
-  return { uid, hid, side, ab: ab || null, role: H.role, cap: !!opts.cap, clone: !!opts.clone, tg: heroTarget(hid), tgFail: 0, dealt: 0, kills: 0,
+  return { uid, hid, side, ab: ab || null, abs, chs, role: H.role, cap: !!opts.cap, clone: !!opts.clone, tg: heroTarget(hid), tgFail: 0, dealt: 0, kills: 0,
     x, y, fx: x, fy: y, mt0: 0, mt1: 0, holdT: 0, hp: maxHp, maxHp, atk: opts.atk || st.atk, as: st.as, rng: st.rng, spd: st.spd, cd,
     charge: cd * (opts.charge0 || 0.3), nextAtk: 0.35 + (opts.i || 0) * 0.05, tgt: null, retgt: 0, alive: true, bonus: 0,
     m: { abilHaste: opts.abilHaste || 1, abil: opts.abil || 0, block: opts.block || 0 },
-    pas: { stone: ab === 'stoneskin' ? 3 : 0, fort: ab === 'snowfort' ? 1 : 0, low: false },
+    pas: { stone: abs.includes('stoneskin') ? 3 : 0, fort: abs.includes('snowfort') ? 1 : 0, low: false },
     st: Object.assign(mkSt(), { shield: opts.shield || 0, shieldT: opts.shield ? 999 : 0 }) };
 }
-// opts: { sides: [{ units:[{hid,ab,x,y}], captain: hid }, {...}], event, variant, seed, timeLimit }
+// the purple bar shows whichever charge ability is closest to firing
+function syncCharge(u) { let b = null; for (const c of u.chs) if (!b || c.charge / c.cd > b.charge / b.cd) b = c; if (b) { u.charge = b.charge; u.cd = b.cd; } }
+// opts: { sides: [{ units:[{hid,ab,ex,x,y}], captain: hid }, {...}], event, variant, seed, timeLimit }
 function newRound(opts) {
   const { tiles, obs } = eventBoard(opts.event, opts.variant);
   const s = { t: 0, tiles, obs, event: opts.event, units: [], pending: [], winner: null, grid: opts.grid != null ? !!opts.grid : GRID_MODE, gridReach: opts.gridReach || 'manh', timeLimit: opts.timeLimit || ((opts.grid != null ? opts.grid : GRID_MODE) ? GRID_ROUND_TIME : ROUND_TIME),
@@ -1449,7 +1480,7 @@ function newRound(opts) {
       const up = d.up || 0; // Rift Run training: +40% health and +1 damage per level
       s.units.push(makeUnit(s, (side ? 'e' : 'p') + i, d.hid, side, d.ab, d.x, d.y, {
         i, cap: d.hid === S.captain, hpAdd: (capFx.hp || 0) + worldBonus(counts, H.world), hpMul: (S.hpMul || 1) * (1 + 0.4 * up), atk: up ? heroStats(d.hid).atk + up : 0,
-        abilHaste: Math.max(0.3, 1 + (capFx.abilHaste || 0)), abil: capFx.abilDmg || 0, block: capFx.abilBlock || 0, shield: capFx.shieldStart || 0, charge0: S.charge0 }));
+        abilHaste: Math.max(0.3, 1 + (capFx.abilHaste || 0)), abil: capFx.abilDmg || 0, block: capFx.abilBlock || 0, shield: capFx.shieldStart || 0, charge0: S.charge0, ex: d.ex }));
     });
   }
   if (s.grid) for (const u of s.units) u.moveCd = moveTime(s, u, false) * GRID_SLOW; // everyone waits one step before moving
@@ -1477,14 +1508,15 @@ const targetable = (s, e) => present(s, e) && !(e.st.vanishT > s.t);
 function pushEv(ev, e) { if (ev) ev.push(e); }
 function stunned(s, u) { return u.st.stunT > s.t || u.st.frogT > s.t || u.st.floatT > s.t || u.st.goneT > s.t; }
 const lowHp = u => u.hp * 2 < u.maxHp;
-function dmgOf(u) { return u.atk + u.bonus + (u.ab === 'berserk' && lowHp(u) ? 1 : 0); }
+const hasAb = (u, a) => !!(u && u.abs && u.abs.includes(a));
+function dmgOf(u) { return u.atk + u.bonus + (hasAb(u, 'berserk') && lowHp(u) ? 1 : 0); }
 function interval(s, u) {
-  let k = 1; if (u.st.slowT > s.t) k *= 2; if (u.st.hasteT > s.t) k /= 2; if (u.ab === 'overdrive' && lowHp(u)) k /= 2;
+  let k = 1; if (u.st.slowT > s.t) k *= 2; if (u.st.hasteT > s.t) k /= 2; if (hasAb(u, 'overdrive') && lowHp(u)) k /= 2;
   return u.as * k;
 }
 function moveTime(s, u, diag) { let k = diag ? 1.3 : 1; if (u.st.slowT > s.t) k *= 2; if (u.st.fastT > s.t) k /= 2; return u.spd * k; }
 const plural = (n, w) => n + ' ' + (n === 1 ? w : w === 'enemy' ? 'enemies' : w + 's');
-function cap(ev, u, msg) { pushEv(ev, { t: 'cap', uid: u.uid, ab: u.ab, msg }); }
+function cap(ev, u, msg, ab) { pushEv(ev, { t: 'cap', uid: u.uid, ab: ab || CUR_AB || u.ab, msg }); }
 function nearestFree(s, x, y, side) {
   let best = null, bd = 99;
   for (let yy = 0; yy < BH; yy++) for (let xx = 0; xx < BW; xx++) if (free(s, xx, yy)) {
@@ -1507,7 +1539,7 @@ function dealDamage(s, src, tgt, amt, ev, kind, sup) {
   kind = kind || 'hit';
   if (tgt.pas.stone > 0 && (kind === 'hit' || kind === 'abil')) { // Stone Skin
     tgt.pas.stone--; pushEv(ev, { t: 'dmg', uid: tgt.uid, src: src ? src.uid : null, amt: 0, absorbed: 1, kind });
-    cap(ev, tgt, tgt.pas.stone ? `blocked a hit (${tgt.pas.stone} left)` : 'blocked a hit (last one)'); return 0;
+    cap(ev, tgt, tgt.pas.stone ? `blocked a hit (${tgt.pas.stone} left)` : 'blocked a hit (last one)', 'stoneskin'); return 0;
   }
   amt = Math.round(amt);
   if (tgt.st.vulnT > s.t && (kind === 'hit' || kind === 'abil')) amt += 1;
@@ -1522,9 +1554,9 @@ function dealDamage(s, src, tgt, amt, ev, kind, sup) {
   pushEv(ev, { t: 'dmg', uid: tgt.uid, src: src ? src.uid : null, amt: dealt, absorbed, kind, sup: !!sup });
   if (tgt.hp > 0 && lowHp(tgt) && !tgt.pas.low) { // dropping below half health
     tgt.pas.low = true;
-    if (tgt.pas.fort) { tgt.pas.fort = 0; tgt.st.shield = Math.max(tgt.st.shield, 4); tgt.st.shieldT = 999; pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'shield' }); cap(ev, tgt, 'built a snow fort: 4 shield'); }
-    if (tgt.ab === 'overdrive') { pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'haste' }); cap(ev, tgt, 'now attacks twice as fast'); }
-    if (tgt.ab === 'berserk') { pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'rage' }); cap(ev, tgt, 'goes berserk: +1 damage'); }
+    if (tgt.pas.fort) { tgt.pas.fort = 0; tgt.st.shield = Math.max(tgt.st.shield, 4); tgt.st.shieldT = 999; pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'shield' }); cap(ev, tgt, 'built a snow fort: 4 shield', 'snowfort'); }
+    if (hasAb(tgt, 'overdrive')) { pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'haste' }); cap(ev, tgt, 'now attacks twice as fast', 'overdrive'); }
+    if (hasAb(tgt, 'berserk')) { pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'rage' }); cap(ev, tgt, 'goes berserk: +1 damage', 'berserk'); }
   }
   if (tgt.hp <= 0) {
     if (s.revive[tgt.side] > 0 && !tgt.clone) {
@@ -1533,7 +1565,7 @@ function dealDamage(s, src, tgt, amt, ev, kind, sup) {
     } else {
       tgt.alive = false; if (!tgt.clone && s.lastFell) s.lastFell[tgt.side] = tgt; if (!tgt.clone) { s.stats[tgt.side].lost++; if (src && src.side !== tgt.side) { s.stats[src.side].kills++; src.kills++; } }
       pushEv(ev, { t: 'die', uid: tgt.uid });
-      if (src && src.alive && src.ab === 'plunder' && src.side !== tgt.side) { src.bonus++; pushEv(ev, { t: 'status', uid: src.uid, kind: 'rage' }); cap(ev, src, `plundered: now ${dmgOf(src)} damage`); }
+      if (src && src.alive && hasAb(src, 'plunder') && src.side !== tgt.side) { src.bonus++; pushEv(ev, { t: 'status', uid: src.uid, kind: 'rage' }); cap(ev, src, `plundered: now ${dmgOf(src)} damage`, 'plunder'); }
     }
   }
   return dealt + absorbed;
@@ -1546,8 +1578,8 @@ function hit(s, src, tgt, bonus, ev, kind) {
   const d = dmgOf(src) + (kind === 'atk' ? (sup ? TYPE_BONUS : 0) : bonus + src.m.abil);
   const r = dealDamage(s, src, tgt, d, ev, kind === 'atk' ? 'hit' : 'abil', sup);
   if (kind === 'atk') {
-    if (src.ab === 'poison' && tgt.alive) applyDot(s, tgt, 'poison', 3, src);
-    if (src.ab === 'lifedrain' && src.alive) heal(s, src, 1, ev);
+    if (hasAb(src, 'poison') && tgt.alive) applyDot(s, tgt, 'poison', 3, src);
+    if (hasAb(src, 'lifedrain') && src.alive) heal(s, src, 1, ev);
   }
   return r;
 }
@@ -1555,7 +1587,10 @@ function hit(s, src, tgt, bonus, ev, kind) {
 function zap(s, src, tgt, amt, ev) { return dealDamage(s, src, tgt, amt + (src ? src.m.abil : 0), ev, 'abil'); }
 function applyDot(s, t, kind, dur, src) { t.st.dotT = s.t + dur + 0.01; t.st.dotNext = s.t + 1; t.st.dotKind = kind; t.st.dotSrc = src ? src.uid : null; }
 function stun(s, t, dur, ev, kind) { t.st.stunT = Math.max(t.st.stunT, s.t + dur); t.st.stunKind = kind || 'stun'; if (kind === 'frog') t.st.frogT = s.t + dur; if (kind === 'float') t.st.floatT = s.t + dur; pushEv(ev, { t: 'status', uid: t.uid, kind: kind || 'stun' }); }
-function later(s, delay, fn) { s.pending.push({ t: s.t + delay, fn }); }
+// the ability being used right now, so its follow-up captions show the right icon
+let CUR_AB = null;
+function withAb(ab, fn) { const p = CUR_AB; CUR_AB = ab; try { return fn(); } finally { CUR_AB = p; } }
+function later(s, delay, fn) { const ab = CUR_AB; s.pending.push({ t: s.t + delay, fn: ab ? ev => withAb(ab, () => fn(ev)) : fn }); }
 
 // ----- movement -----
 function bfsFrom(s, tx, ty, selfUid) {
@@ -1670,8 +1705,9 @@ const mostHurt = (s, u, n) => friendsOf(s, u).filter(a => a.hp < a.maxHp).sort((
 const around = (s, u, cx, cy, r) => foesOf(s, u).filter(e => { const p = near(e, cx, cy); return cheb(cx, cy, p[0], p[1]) <= r; });
 
 // ----- round-start abilities (fire once, so placement matters) -----
-function startAbility(s, u, ev) {
-  const ab = u.ab, col = HERO[u.hid].color, fwd = u.side === 0 ? -1 : 1, me = HERO[u.hid];
+function startAbility(s, u, ev, ab) { ab = ab || u.ab; return withAb(ab, () => startAbility0(s, u, ev, ab)); }
+function startAbility0(s, u, ev, ab) {
+  const col = HERO[u.hid].color, fwd = u.side === 0 ? -1 : 1, me = HERO[u.hid];
   const cast = () => { pushEv(ev, { t: 'cast', uid: u.uid, ab, color: col }); s.stats[u.side].abil++; };
   const t0 = s.t + (s.open || 0); // durations count from the end of the opening
   switch (ab) {
@@ -1748,8 +1784,9 @@ function startAbility(s, u, ev) {
 }
 
 // ----- charge abilities: return true if cast -----
-function castAbility(s, u, ev) {
-  const ab = u.ab; const t = u.tgt && targetable(s, u.tgt) && u.tgt.side !== u.side ? u.tgt : null;
+function castAbility(s, u, ev, ab) { ab = ab || u.ab; return withAb(ab, () => castAbility0(s, u, ev, ab)); }
+function castAbility0(s, u, ev, ab) {
+  const t = u.tgt && targetable(s, u.tgt) && u.tgt.side !== u.side ? u.tgt : null;
   const d = t ? (s.grid ? rdTo(u.x, u.y, t) : reach(s, u.x, u.y, t.x, t.y)) : 99;
   const cast = () => { pushEv(ev, { t: 'cast', uid: u.uid, ab, color: HERO[u.hid].color }); s.stats[u.side].abil++; };
   const shot = (tg, look, color, dl) => pushEv(ev, { t: 'atk', uid: u.uid, tuid: tg.uid, ranged: true, look, color, d: dl || 0.15 });
@@ -1823,9 +1860,10 @@ function step(s, ev) {
   if (!s.started) {
     s.started = true;
     // opening: round-start abilities go off while every hero stands still, so a good guess about enemy spots pays off
-    const openers = s.units.filter(u => u.alive && u.ab && ABILITIES[u.ab].kind === 'start' && !stunned(s, u));
+    const isStart = a => ABILITIES[a].kind === 'start';
+    const openers = s.units.filter(u => u.alive && (u.abs || []).some(isStart) && !stunned(s, u));
     s.open = openers.length ? OPENING : 0; s.timeLimit += s.open;
-    for (const u of openers) startAbility(s, u, ev);
+    for (const u of openers) for (const a of u.abs.filter(isStart)) if (u.alive) startAbility(s, u, ev, a);
     if (s.open) pushEv(ev, { t: 'opening', dur: s.open });
   }
   s.t = +(s.t + DT).toFixed(3);
@@ -1865,9 +1903,13 @@ function step(s, ev) {
     if (stunned(s, u) || u.mt1 > s.t || u.holdT > s.t) continue;
     const bad = !u.tgt || !targetable(s, u.tgt) || (u.tgt.side === u.side && !(u.st.charmT > s.t)) || (u.tgt.side !== u.side && u.st.charmT > s.t);
     if (bad || s.t >= u.retgt || (u.st.tauntT > s.t && u.tgt && u.tgt.uid !== u.st.tauntUid)) { u.tgt = chooseTarget(s, u); u.retgt = s.t + 1; }
-    if (u.ab && ABILITIES[u.ab].kind === 'charge' && !(u.st.charmT > s.t)) {
-      u.charge += DT * u.m.abilHaste * (u.st.chargeT > s.t ? 2 : 1); // Haste button: double speed for a while
-      if (u.charge >= u.cd) { if (castAbility(s, u, ev)) { u.charge = 0; if (u.mt1 > s.t || !u.alive) continue; } else u.charge = u.cd; }
+    if (u.chs && u.chs.length && !(u.st.charmT > s.t)) {
+      let moved = false; // each charge ability fills on its own
+      for (const c of u.chs) {
+        c.charge += DT * u.m.abilHaste * (u.st.chargeT > s.t ? 2 : 1); // Haste button: double speed for a while
+        if (c.charge >= c.cd) { if (castAbility(s, u, ev, c.ab)) { c.charge = 0; if (u.mt1 > s.t || !u.alive) { moved = true; break; } } else c.charge = c.cd; }
+      }
+      syncCharge(u); if (moved) continue;
     }
     if (u.boss) { bossTick(s, u, ev); if (!u.alive || s.winner != null) continue; }
     const t = u.tgt; if (!t || !targetable(s, t)) continue;
@@ -1947,7 +1989,7 @@ function roleFormation(squad, side, rnd, shuffle, obs) {
     const cl = (shuffle ? cols.slice().sort(() => rnd() - 0.5) : cols.slice()).sort((a, b) => colUse(a) - colUse(b)); let placed = false;
     for (let dd = 0; dd < HALF && !placed; dd++) for (const dep of [depth + dd, depth - dd]) {
       if (placed || dep < 0 || dep > HALF - 1) continue; const y = rowAt(side, dep);
-      for (const x of cl) if (okSpot(x, y)) { used.add(x + ',' + y); out.push({ hid: h.hid, ab: h.ab, x, y }); placed = true; break; }
+      for (const x of cl) if (okSpot(x, y)) { used.add(x + ',' + y); out.push({ hid: h.hid, ab: h.ab, ex: h.ex, x, y }); placed = true; break; }
     }
   }
   return out;
@@ -1955,7 +1997,7 @@ function roleFormation(squad, side, rnd, shuffle, obs) {
 function randomFormation(squad, side, rnd, obs) {
   const spots = []; for (const y of deployRows(side)) for (let x = 0; x < BW; x++) if (!(obs && obs[y * BW + x])) spots.push([x, y]);
   spots.sort(() => rnd() - 0.5);
-  return squad.map((h, i) => ({ hid: h.hid, ab: h.ab, x: spots[i][0], y: spots[i][1] }));
+  return squad.map((h, i) => ({ hid: h.hid, ab: h.ab, ex: h.ex, x: spots[i][0], y: spots[i][1] }));
 }
 // everyone in one or two rows at a random depth
 function lineFormation(squad, side, rnd, obs) {
@@ -1964,17 +2006,17 @@ function lineFormation(squad, side, rnd, obs) {
   const list = squad.slice().sort((a, b) => ROLE_DEPTH[HERO[a.hid].role] - ROLE_DEPTH[HERO[b.hid].role] || rnd() - 0.5);
   const firstRow = spots.filter(p => p[1] === rowAt(side, d)).sort(() => rnd() - 0.5), second = spots.filter(p => p[1] !== rowAt(side, d)).sort(() => rnd() - 0.5);
   const order = firstRow.concat(second);
-  return list.map((h, i) => ({ hid: h.hid, ab: h.ab, x: order[i][0], y: order[i][1] }));
+  return list.map((h, i) => ({ hid: h.hid, ab: h.ab, ex: h.ex, x: order[i][0], y: order[i][1] }));
 }
 // Guess the opponent's next lineup: heroes keep their last spots, new arrivals go to role spots
 function estimateLineup(board, prev, side, captain, obs) {
   const units = []; const used = new Set();
-  for (const h of board) { const p = prev && prev.units.find(u => u.hid === h.hid); if (p && !used.has(p.x + ',' + p.y)) { used.add(p.x + ',' + p.y); units.push({ hid: h.hid, ab: h.ab, x: p.x, y: p.y }); } }
+  for (const h of board) { const p = prev && prev.units.find(u => u.hid === h.hid); if (p && !used.has(p.x + ',' + p.y)) { used.add(p.x + ',' + p.y); units.push({ hid: h.hid, ab: h.ab, ex: h.ex, x: p.x, y: p.y }); } }
   const rest = board.filter(h => !units.some(u => u.hid === h.hid));
   if (rest.length) { const rf = roleFormation(rest, side, mulberry32(5), false, obs.map((o, i) => o || used.has((i % BW) + ',' + Math.floor(i / BW)) ? 1 : 0)); units.push(...rf); }
   return { units, captain };
 }
-function mirrorLineup(lineup) { return { captain: lineup.captain, units: lineup.units.map(u => ({ hid: u.hid, ab: u.ab, x: u.x, y: BH - 1 - u.y })) }; }
+function mirrorLineup(lineup) { return { captain: lineup.captain, units: lineup.units.map(u => ({ hid: u.hid, ab: u.ab, ex: u.ex, x: u.x, y: BH - 1 - u.y })) }; }
 function bestCaptain(squad) {
   const caps = squad.filter(h => HERO[h.hid].captain); const pool = caps.length ? caps : squad;
   return pool.slice().sort((a, b) => (b.ab ? 1 : 0) - (a.ab ? 1 : 0) || RARITIES[HERO[b.hid].rarity].order - RARITIES[HERO[a.hid].rarity].order)[0].hid;
@@ -2024,7 +2066,11 @@ function newMatchSide(deck) { return { captain: deck[0].hid, board: [deck[0]], b
 function sideCap(round, lostLast) { return slotCap(round) + (lostLast ? COMEBACK_SLOTS : 0); }
 // keep the board inside the limit (drops the last-added heroes, never the captain)
 function trimBoard(side, cap) {
-  while (slotsUsed(side.board) > cap && side.board.length > 1) { const h = side.board.pop(); side.bench.push(h); }
+  while (slotsUsed(side.board) > cap) {
+    const up = side.board.slice().reverse().find(h => exOf(h).length); // extra abilities go first, then the last-added heroes
+    if (up) { up.ex = up.ex.slice(0, -1); continue; }
+    if (side.board.length <= 1) break; const h = side.board.pop(); h.ex = []; side.bench.push(h);
+  }
 }
 // fill free slots from the bench in deck order (the player's default; they can change it)
 function autoFill(side, cap) {
@@ -2036,21 +2082,32 @@ function autoFill(side, cap) {
 const AI_STYLES = ['wide', 'big', 'mix'];
 function aiStyleFor(seed) { return AI_STYLES[(seed >>> 0) % AI_STYLES.length]; }
 const AREA_ABS = new Set(['fireball', 'flamering', 'firewall', 'avalanche', 'chain', 'blackhole', 'pepper', 'cauldron', 'zerog', 'whirl', 'quake', 'cannon', 'missiles', 'bomb', 'laser', 'scrap', 'shuriken', 'sandstorm']);
+// orbs spent on extra abilities instead of heroes: 'big' likes them more than another hero, 'wide' only uses leftovers
+const AI_EX_W = { wide: 1.4, mix: 2.2, big: 2.9 };
+const exRoom = h => Math.min(AB_MAX_EXTRA, ((h && h.can) || []).length);
 function aiPickBoard(side, cap, style, diffId, rnd, oppPrev) {
-  const deck = [...side.board, ...side.bench], cap0 = deck.find(h => h.hid === side.captain) || deck[0], rest = deck.filter(h => h !== cap0);
-  const budget = cap - heroCost(cap0.hid); let best = null, bs = -1e9;
-  const oppN = oppPrev ? oppPrev.units.length : 0, smart = diffId !== 'easy';
+  const deck = [...side.board, ...side.bench]; deck.forEach(h => h.ex = []);
+  const cap0 = deck.find(h => h.hid === side.captain) || deck[0], rest = deck.filter(h => h !== cap0);
+  const budget = cap - heroCost(cap0.hid); let best = null, bs = -1e9, bestEx = 0;
+  const oppN = oppPrev ? oppPrev.units.length : 0, smart = diffId !== 'easy', exW = smart ? (AI_EX_W[style] || 2.6) : 0;
   for (let m = 0; m < 1 << rest.length; m++) {
     const pick = rest.filter((h, i) => m & (1 << i)), used = slotsUsed(pick); if (used > budget) continue;
-    let sc = used * 3 + rnd() * (smart ? 0.8 : 2.5);
+    const nEx = exW ? Math.min(budget - used, [cap0, ...pick].reduce((n, h) => n + exRoom(h), 0)) : 0;
+    let sc = used * 3 + nEx * exW + rnd() * (smart ? 0.8 : 2.5);
     if (style === 'wide') sc += pick.length * 1.2; else if (style === 'big') sc += pick.filter(h => heroCost(h.hid) >= 3).length * 1.6 - pick.length * 0.3;
     if (smart && oppPrev) { // answer what they did last round
       if (oppN >= 4) sc += pick.filter(h => AREA_ABS.has(h.ab)).length * 1.5;
       if (oppN <= 2) sc += pick.length * 0.8;
     }
-    if (sc > bs) { bs = sc; best = pick; }
+    if (sc > bs) { bs = sc; best = pick; bestEx = nEx; }
   }
   side.board = [cap0, ...(best || [])]; side.bench = rest.filter(h => !side.board.includes(h));
+  // extra abilities: the captain first, then the priciest heroes ('big' stacks one hero, the others spread them out)
+  const order = [cap0, ...(best || []).slice().sort((a, b) => heroCost(b.hid) - heroCost(a.hid))].filter(h => exRoom(h));
+  for (let n = bestEx, k = 0; n > 0 && order.length; k++) {
+    const h = style === 'big' ? order.find(x => x.ex.length < exRoom(x)) : order[k % order.length]; if (!h) break;
+    if (h.ex.length < exRoom(h)) { h.ex.push(h.can.filter(a => !h.ex.includes(a))[0]); n--; } else if (style === 'big' || order.every(x => x.ex.length >= exRoom(x))) break;
+  }
   return side.board;
 }
 
@@ -2138,7 +2195,7 @@ function cmdFire(s, side, cu, ev) {
       s.stats[side].lost = Math.max(0, s.stats[side].lost - 1);
       pushEv(ev, { t: 'status', uid: t.uid, kind: 'revive' }); cap(ev, cu, `Undying: ${HERO[t.hid].name} gets back up`); break; }
     case 'plating': fr.forEach(a => heal(s, a, 3, ev)); cap(ev, cu, 'Titan Plating: heal everyone 3'); break;
-    case 'haste': fr.forEach(a => { if (a.cd < 1e8) { a.charge = a.cd; a.st.chargeT = s.t + 5; pushEv(ev, { t: 'status', uid: a.uid, kind: 'haste' }); } }); cap(ev, cu, 'Haste: every ability is ready, then charges twice as fast'); break;
+    case 'haste': fr.forEach(a => { if (a.chs && a.chs.length) { a.chs.forEach(c => c.charge = c.cd); syncCharge(a); a.st.chargeT = s.t + 5; pushEv(ev, { t: 'status', uid: a.uid, kind: 'haste' }); } }); cap(ev, cu, 'Haste: every ability is ready, then charges twice as fast'); break;
   }
 }
 
@@ -3105,7 +3162,8 @@ function bvDraw(V, now) {
       g.globalAlpha = 1;
     }
     for (const u of rs.units) {
-      if (u.side !== 0 || !u.alive || !u.ab || ABILITIES[u.ab].kind !== 'start') continue; const ab = u.ab;
+      if (u.side !== 0 || !u.alive) continue;
+      for (const ab of (u.abs || []).filter(a => ABILITIES[a].kind === 'start')) {
       const at = V.drag && V.drag.uid === u.uid ? V.hover : u; if (!at) continue;
       const pulse = 0.22 + 0.1 * Math.sin(t * 5), col = HERO[u.hid].color;
       const box = (x, y, c) => { if (!inB(x, y)) return; g.globalAlpha = pulse; g.fillStyle = c; g.fillRect(x * TILE + 2, y * TILE + 2, TILE - 4, TILE - 4); g.globalAlpha = 1; corners(g, x, y, c, 0); };
@@ -3115,6 +3173,7 @@ function bvDraw(V, now) {
       if (ab === 'firewall') { const ty = at.y - 2; for (let x = at.x - 1; x <= at.x + 1; x++) box(x, ty, '#ff6a2a'); }
       if (ab === 'mine') box(at.x, at.y - 2, '#4ff0ff');
       if (ab === 'rally' || ab === 'warcry') for (const [dx, dy] of DIR8) { const x = at.x + dx, y = at.y + dy; if (inB(x, y) && y >= P0) { g.globalAlpha = pulse * 0.8; g.fillStyle = ab === 'rally' ? '#4ff0ff' : '#ff6b6b'; g.fillRect(x * TILE + 6, y * TILE + 6, TILE - 12, TILE - 12); g.globalAlpha = 1; } }
+      }
       g.globalAlpha = 1;
     }
   }
@@ -3217,13 +3276,14 @@ function bvDraw(V, now) {
       if (v.hpShow == null) v.hpShow = u.hp;
       v.hpShow = v.hpShow > u.hp ? Math.max(u.hp, v.hpShow - (v.hpShow - u.hp) * Math.min(1, dtF * 5) - u.maxHp * 0.2 * dtF) : u.hp;
       const f = Math.max(0, u.hp / u.maxHp), fs = Math.max(0, v.hpShow / u.maxHp);
-      const startAb = !u.ab || ABILITIES[u.ab].kind !== 'charge';
+      const startAb = !(u.chs && u.chs.length);
       pxRect(g, bx - 1, bty - 0.5, BWD + 2, startAb ? 3.5 : 4.5, '#1b1325');
       if (fs > f) pxRect(g, bx, bty + 0.5, Math.max(1, Math.round(BWD * fs)), 1.5, '#ffffff');
       pxRect(g, bx, bty + 0.5, Math.max(0.5, Math.round(BWD * f * 2) / 2), 1.5, f > 0.5 ? (u.side === 0 ? '#5fd068' : '#ff6b6b') : f > 0.25 ? '#ffd23f' : '#ff4f6b');
       if (u.st.shield > 0 && u.st.shieldT > rs.t) pxRect(g, bx, bty + 0.5, Math.min(BWD, Math.max(1, Math.round(BWD * u.st.shield / u.maxHp))), 1.5, '#4ff0ff');
       if (!startAb) pxRect(g, bx, bty + 2.5, Math.max(0, Math.round(BWD * Math.min(1, u.charge / u.cd))), 1, u.charge >= u.cd ? '#ffffff' : '#b36bff');
       if (u.cap) { pxRect(g, bx + BWD + 1, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, bx + BWD + 1.5, bty, 2, 2, '#ffd23f'); }
+      const nx = u.abs ? u.abs.length - 1 : 0, px0 = bx + BWD + 1 + (u.cap ? 3 : 0); for (let k = 0; k < nx; k++) { pxRect(g, px0 + k * 3, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, px0 + k * 3 + 0.5, bty, 2, 2, '#d6b3ff'); } // bought abilities
       BV.hpLabels.push({ x: bx - 1.5, y: bty + 1.6, hp: u.hp + (u.st.shield > 0 && u.st.shieldT > rs.t ? 0 : 0), col: u.st.shield > 0 && u.st.shieldT > rs.t ? '#9ff8ff' : '#ffffff', a: alpha });
     }
     g.globalAlpha = 1;
@@ -4372,6 +4432,7 @@ function helpHTML() {
   <p>${icon('i_laser','ib')}<span><b>Round-start abilities</b> go off before anyone moves, so guess where the enemy will stand.</span></p>
   <p>${icon('i_tnear','ib')}<span>Heroes step <b>one tile at a time</b>, never diagonally, and can't walk through anyone. They always go after the <b>closest</b> enemy.</span></p>
   <p>${icon('i_orb','ib')}<span><b>Rift Orbs:</b> every hero costs 1 to 4 orbs (the blue orbs on its card). You get ${SLOT_START} orbs in round 1 and 1 more every round, plus a gold one after losing a round. Your captain always fights; tap or drag heroes from the bench to spend the rest, and double-tap a hero on the board to send it back.</span></p>
+  <p>${icon('i_buff','ib')}<span><b>Abilities in a match:</b> each hero brings the ability you equipped for free. Tap a hero on the board to switch on its other unlocked abilities for 1 Rift Orb each, up to all 3. More heroes, or stronger ones: your call.</span></p>
   <p>${icon('i_bow','ib')}<span>Each hero has a <b>range</b> from 1 (the 8 tiles around it) to 4 tiles, diagonals included. Heroes still walk only up, down, left and right. Tap a hero to see the tiles it can hit.</span></p>
   ${WORLDS_ON ? `<p>${icon('i_globe','ib')}<span>Heroes from the <b>same world</b> are stronger together.</span></p>` : ''}
   <p>${icon('i_key','ib')}<span>Every win adds a chest to your shelf. Open chests with keys: you get a new key every 5 hours.</span></p>
@@ -4458,7 +4519,11 @@ function beginMatch(setup, saved) {
   M = { setup, phase: 'prep', vis: {}, sel: null, drag: null, hover: null, speed: (S.settings.fast && !setup.tut ? 2 : 1), acc: 0, rt: 0, last: performance.now(), sfxT: 0, mark: null, cheer: null, slowUntil: 0 };
   const fresh = { lastW: null, round: 1, score: [0, 0], prev: [null, null], agg: { dmg: 0, kills: 0, abil: 0 }, flawless: 0, rounds: 0, lineups: null, heroes: {}, clutch: 0, down02: false, feats: {} };
   if (saved) Object.assign(M, fresh, { bossHp: saved.bossHp != null ? saved.bossHp : null, fallen: saved.fallen || null, lastW: saved.lastW != null ? saved.lastW : null, sides: saved.sides, round: saved.round, score: saved.score, prev: saved.prev, agg: saved.agg, flawless: saved.flawless, rounds: saved.rounds, lineups: saved.lineups || null, heroes: saved.heroes || {}, clutch: saved.clutch || 0, down02: !!saved.down02, feats: saved.feats || {} });
-  else Object.assign(M, fresh, { sides: [newMatchSide(setup.myDeck), newMatchSide(setup.foeDeck)] });
+  else { // which extra abilities each hero may switch on this match: yours = the ones you've unlocked, the rival's = its tier
+    const all = h => HERO_ABILITIES[h.hid] || [];
+    setup.myDeck.forEach(h => { const o = S.heroes[h.hid]; h.ex = []; h.can = setup.tut ? [] : all(h).filter((a, k) => a !== h.ab && o && o.un && o.un[k]); });
+    setup.foeDeck.forEach(h => { h.ex = []; h.can = HERO[h.hid].boss ? [] : all(h).slice(0, setup.foeTier || 0).filter(a => a !== h.ab); });
+    Object.assign(M, fresh, { sides: [newMatchSide(setup.myDeck), newMatchSide(setup.foeDeck)] }); }
   M.style = setup.tut ? 'mix' : aiStyleFor(setup.seed >>> 2);
   M.variant = setup.variant; const eb = eventBoard(setup.event, M.variant); M.obs = eb.obs;
   M.floor = buildFloor(eb, setup.arena, setup.seed);
@@ -4494,11 +4559,15 @@ function fixViewport() {
 
 // ----- bench: heroes you brought but aren't using this round -----
 function freeSlots() { return M.caps ? M.caps[0] - slotsUsed(M.sides[0].board) : 0; }
-function benchHTML() {
+function socksHTML() {
   const cap = M.caps ? M.caps[0] : 0, used = slotsUsed(M.sides[0].board), bonus = M.lastW === 1 && M.round > 1;
   const was = M.capShown || 0; M.capShown = cap; // sockets added since last time pop in
-  const socks = Array.from({ length: cap }, (x, i) => { const gold = bonus && i === cap - 1, on = i < used;
+  return Array.from({ length: cap }, (x, i) => { const gold = bonus && i === cap - 1, on = i < used;
     return `<img class="px sk ${on ? 'on' : ''} ${gold ? 'gold' : ''} ${i >= was && was > 0 ? 'new' : ''}" data-i="${i}" src="${on ? (gold ? sprURL('i_orb', ORB_GOLD) : sprURL('i_orb')) : (gold ? sprURL('i_orb0', { r: '#b37a00' }) : sprURL('i_orb0'))}" alt="">`; }).join('');
+}
+function benchHTML() {
+  const cap = M.caps ? M.caps[0] : 0, used = slotsUsed(M.sides[0].board), bonus = M.lastW === 1 && M.round > 1;
+  const socks = socksHTML();
   const cards = M.sides[0].bench.map(h => `<button class="bcard ${heroCost(h.hid) > cap - used ? 'off' : 'fit'}" data-bh="${h.hid}"><img class="px" src="${sprURL(h.hid)}" alt="">${costTag(h.hid)}${typeTag(h.hid, 'sm')}${h.up ? `<span class="upst">${'<i></i>'.repeat(h.up)}</span>` : ''}</button>`).join('');
   return `<div class="bslots" aria-label="Rift Orbs ${used} of ${cap}">${socks}</div><div class="bcards">${cards || '<span class="tiny mute">Everyone is on the board</span>'}</div>`;
 }
@@ -4529,7 +4598,7 @@ function benchAdd(hid, at) {
   if (!M || M.phase !== 'setup') return false;
   const side = M.sides[0], h = side.bench.find(x => x.hid === hid); if (!h) return false;
   const L = M.lineups[0].units, occ = at && L.find(u => u.x === at.x && u.y === at.y);
-  let freed = 0; if (occ) { if (occ.hid === side.captain) { toast(`${icon('i_crown', 'ii')} Your captain always fights`); return false; } freed = heroCost(occ.hid); }
+  let freed = 0; if (occ) { if (occ.hid === side.captain) { toast(`${icon('i_crown', 'ii')} Your captain always fights`); return false; } freed = slotsUsed([side.board.find(x => x.hid === occ.hid) || occ]); }
   if (heroCost(hid) > freeSlots() + freed) { toast(`${esc(HERO[hid].name)} needs ${heroCost(hid)} Rift Orb${heroCost(hid) > 1 ? 's' : ''}. Drag a hero off the board to free some.`); SFX.tap(); buzz(30); return false; }
   const card = document.querySelector(`#b-bench [data-bh="${hid}"]`), fromR = card && card.getBoundingClientRect();
   if (occ) benchRemove(occ.hid, true);
@@ -4540,7 +4609,7 @@ function benchAdd(hid, at) {
     const ok = q => q && q.y >= P0 && q.y < BH && q.x >= 0 && q.x < BW && !M.obs[q.y * BW + q.x] && !used.has(q.x + ',' + q.y);
     if (ok(mem)) p = mem; else { const obs2 = M.obs.map((o, i) => (o || used.has((i % BW) + ',' + Math.floor(i / BW))) ? 1 : 0); const f = roleFormation([h], 0, mulberry32(3), false, obs2)[0]; p = f && { x: f.x, y: f.y }; } }
   if (!p) { side.board.pop(); side.bench.push(h); toast('No room on the board'); return false; }
-  L.push({ hid, ab: h.ab, x: p.x, y: p.y }); SFX.step(); buzz(10);
+  h.ex = []; L.push({ hid, ab: h.ab, ex: h.ex, x: p.x, y: p.y }); SFX.step(); buzz(10);
   rebuildPreview(); M.sel = null; panel();
   if (fromR) { const n = heroCost(hid), idx = Array.from({ length: n }, (x, k) => u0 + k), bonusI = M.lastW === 1 && M.round > 1 ? M.caps[0] - 1 : -1;
     idx.forEach(i => { const e = sockEl(i); if (e) e.classList.add('pending'); });
@@ -4550,8 +4619,8 @@ function benchAdd(hid, at) {
 function benchRemove(hid, quiet) {
   const side = M.sides[0]; if (hid === side.captain) { toast(`${icon('i_crown', 'ii')} Your captain always fights`); return false; }
   const h = side.board.find(x => x.hid === hid); if (!h) return false;
-  const u0 = slotsUsed(side.board), n = heroCost(hid), from = quiet ? [] : Array.from({ length: n }, (x, k) => sockRect(u0 - n + k));
-  side.board = side.board.filter(x => x !== h); side.bench.push(h);
+  const u0 = slotsUsed(side.board), n = slotsUsed([h]), from = quiet ? [] : Array.from({ length: n }, (x, k) => sockRect(u0 - n + k));
+  side.board = side.board.filter(x => x !== h); h.ex = []; side.bench.push(h);
   M.lineups[0].units = M.lineups[0].units.filter(u => u.hid !== hid);
   if (!quiet) { SFX.tap(); rebuildPreview(); M.sel = null; panel();
     const c = document.querySelector(`#b-bench [data-bh="${hid}"]`); if (c && from.some(Boolean)) { const r = c.getBoundingClientRect(); orbFly(from.filter(Boolean), { left: r.left, top: r.top, width: r.width, height: r.height, el: c }); } }
@@ -4575,7 +4644,7 @@ function myLineup() {
   const ok = p => p && p.y >= P0 && p.y < BH && p.x >= 0 && p.x < BW && !M.obs[p.y * BW + p.x] && !used.has(p.x + ',' + p.y);
   for (const h of M.sides[0].board) {
     let p = cur && cur.units.find(u => u.hid === h.hid); if (!ok(p)) p = S.formation[h.hid];
-    if (ok(p)) { used.add(p.x + ',' + p.y); units.push({ hid: h.hid, ab: h.ab, x: p.x, y: p.y, up: h.up || 0 }); }
+    if (ok(p)) { used.add(p.x + ',' + p.y); units.push({ hid: h.hid, ab: h.ab, ex: h.ex, x: p.x, y: p.y, up: h.up || 0 }); }
   }
   const rest = M.sides[0].board.filter(h => !units.some(u => u.hid === h.hid));
   if (rest.length) { const obs2 = M.obs.map((o, i) => (o || used.has((i % BW) + ',' + Math.floor(i / BW))) ? 1 : 0); units.push(...roleFormation(rest, 0, mulberry32(1), false, obs2)); }
@@ -4610,6 +4679,7 @@ async function prepRound() {
   M.phase = 'setup'; rebuildPreview(); saveMatch(); hud(); panel(); tutHook('setup', r);
   if (r === 1 && !M.setup.tut) toast(M.setup.fixedFoe && !M.setup.boss ? `${icon('i_target', 'ii')} Puzzle: their exact spots are shown. Spend your <b>${M.caps[0]} Rift Orbs</b>`
     : M.setup.boss ? `${icon('i_skull', 'ii')} ${M.setup.run ? `The ${esc(HERO[M.setup.boss].name)} slams a 3x3 area marked in red.` : `The ${esc(HERO[M.setup.boss].name)}'s damage stays between rounds.`} Spend your <b>${M.caps[0]} Rift Orbs</b>` : `${icon('i_orb', 'ii')} Spend your <b>${M.caps[0]} Rift Orbs</b>: tap or drag heroes from the bench`);
+  if (!M.setup.tut && !S.seenAbShop && M.sides[0].board.some(h => (h.can || []).length)) { S.seenAbShop = true; persist(); setTimeout(() => { if (M && M.phase === 'setup') toast(`${icon('i_buff', 'ii')} New: <b>tap a hero</b> on the board to switch on its other abilities for 1 Rift Orb each`); }, 900); }
   if (r > 1) { const free = M.caps[0] - slotsUsed(M.sides[0].board); toast(`${icon('i_orb', 'ii')} <b>${M.caps[0]} Rift Orbs</b> this round${M.lastW === 1 ? ' (gold one for losing the last round)' : ''}${free > 0 && M.sides[0].bench.length ? ` · ${free} to spend` : ''}`); }
 }
 // faded enemies: last round's spots, or before round 1 their usual spots
@@ -4660,7 +4730,7 @@ function rebuildPreview() {
 
 function fight(sure) {
   if (!M || M.phase !== 'setup') return;
-  const left = freeSlots(), fits = M.sides[0].bench.some(h => heroCost(h.hid) <= left);
+  const left = freeSlots(), fits = M.sides[0].bench.some(h => heroCost(h.hid) <= left) || (left >= AB_ORB && M.sides[0].board.some(h => exOf(h).length < Math.min(AB_MAX_EXTRA, (h.can || []).length)));
   if (!sure && !M.setup.tut && fits) { confirmBox(`You still have <b>${left} Rift Orb${left > 1 ? 's' : ''}</b> to spend. Fight anyway?`, 'Fight', () => fight(true)); return; }
   M.lineups[0].units.forEach(u => S.formation[u.hid] = { x: u.x, y: u.y }); persist();
   rebuildPreview(); M.rs.cmdAuto[0] = !!M.setup.tut; M.phase = 'fight'; M.acc = -0.45;
@@ -4849,9 +4919,11 @@ function panel() {
   if (!M) return;
   const rs = M.rs, capH = HERO[M.sides[0].captain], E = EVENTS[M.setup.event];
   const u = M.sel && byUid(rs, M.sel);
-  if (u) {
-    const A = u.ab ? ABILITIES[u.ab] : null;
-    $('#b-info').innerHTML = A ? `<div class="abig"><span class="abig-ic" style="border-color:${u.side === 0 ? '#4fa3ff' : '#ff4f6b'}">${icon(A.icon, 'ib')}</span><div class="grow"><div class="abig-h"><b>${esc(A.name)}</b><span class="tag sm">${AB_KIND[A.kind]}${A.cd ? ' · ' + A.cd + 's' : ''}</span></div><div class="abig-t">${esc(A.desc)}</div></div></div>`
+  $('#b-info').classList.toggle('shop', !!(u && abShopFor(u)));
+  if (u && abShopFor(u)) { $('#b-info').innerHTML = abShopHTML(u.hid); wireAbShop(u.hid); }
+  else if (u) {
+    const A = u.ab ? ABILITIES[u.ab] : null, more = (u.abs || []).slice(1);
+    $('#b-info').innerHTML = A ? `<div class="abig"><span class="abig-ic" style="border-color:${u.side === 0 ? '#4fa3ff' : '#ff4f6b'}">${icon(A.icon, 'ib')}</span><div class="grow"><div class="abig-h"><b>${esc(A.name)}</b><span class="tag sm">${AB_KIND[A.kind]}${A.cd ? ' · ' + A.cd + 's' : ''}</span>${more.map(a => `<span class="abmore">${abIcon(a, 'ii')}</span>`).join('')}</div><div class="abig-t">${esc(A.desc)}${more.length ? ` <span class="mute">+ ${more.map(a => esc(ABILITIES[a].name)).join(', ')}</span>` : ''}</div></div></div>`
       : `<div class="abig"><span class="abig-ic">${icon('i_swords', 'ib')}</span><div class="grow"><div class="abig-h"><b>No ability</b></div><div class="abig-t">${esc(HERO[u.hid].name)} just attacks.</div></div></div>`;
   } else if (M.info === 'haz' && M.phase !== 'fight') {
     $('#b-info').innerHTML = `<div class="abig"><span class="abig-ic haz" style="border-color:${E.color}"></span><div class="grow"><div class="abig-h"><b style="color:${E.color}">${E.name}</b></div><div class="abig-t">${esc(E.desc)}${E.tile ? ' The tiles move every round.' : ''}</div></div></div>`;
@@ -4872,6 +4944,40 @@ function panel() {
   else if (M.phase === 'fight') btns.innerHTML = `${cmdButtonHTML()}<button class="btn gray sq" onclick="toggleSpeed()" aria-label="Speed"><small>Speed</small>×${M.speed}</button>${M.setup.tut ? '' : `<button class="btn purple sq" onclick="skipRound()" aria-label="Skip round"><small>Skip</small>${icon('i_ff','ii')}</button>`}`;
   else btns.innerHTML = `<button class="btn gold big off">FIGHT!</button>`; }
 }
+// ----- ability shop: switch on a hero's other abilities for Rift Orbs (setup only) -----
+function abShopFor(u) { return M && M.phase === 'setup' && !M.setup.tut && u.side === 0 && !u.clone && !u.boss && !!HERO_ABILITIES[u.hid] && !!M.sides[0].board.find(h => h.hid === u.hid); }
+function abTileState(h, ab, k) {
+  if (ab === h.ab) return 'free';
+  if (exOf(h).includes(ab)) return 'on';
+  if ((h.can || []).includes(ab)) return 'buy';
+  return 'locked';
+}
+function abShopHTML(hid) {
+  const h = M.sides[0].board.find(x => x.hid === hid), left = freeSlots(), abs = HERO_ABILITIES[hid];
+  const show = M.abShow && M.abShow.hid === hid && abs.includes(M.abShow.ab) ? M.abShow.ab : (h.ab || abs[0]), A = ABILITIES[show];
+  const full = exOf(h).length >= AB_MAX_EXTRA;
+  const tiles = abs.map((ab, k) => { const st = abTileState(h, ab, k), B = ABILITIES[ab];
+    const lab = st === 'free' ? 'FREE' : st === 'on' ? `ON ${orbsHTML(AB_ORB, 'inl')}` : st === 'buy' ? `+${orbsHTML(AB_ORB, 'inl')}` : (S.heroes[hid] ? `Lv ${ABILITY_TROPHIES[k]}` : 'Locked');
+    const off = st === 'buy' && (left < AB_ORB || full);
+    return `<button class="abx ${st} ${off ? 'off' : ''} ${ab === show ? 'cur' : ''}" data-abt="${ab}">${icon(B.icon, 'ib')}<b>${esc(B.name)}</b><small>${lab}</small></button>`; }).join('');
+  return `<div class="abshop"><div class="abs-top"><div class="bslots">${socksHTML()}</div><span>${left} orb${left === 1 ? '' : 's'} left</span></div>
+    <div class="abs-row">${tiles}</div>
+    <div class="abs-d"><b>${esc(A.name)}</b> <span class="tag sm">${AB_KIND[A.kind]}${A.cd ? ' · ' + A.cd + 's' : ''}</span> ${esc(A.desc)}</div></div>`;
+}
+function wireAbShop(hid) { document.querySelectorAll('#b-info [data-abt]').forEach(b => b.onclick = () => abTap(hid, b.dataset.abt)); }
+function abTap(hid, ab) {
+  if (!M || M.phase !== 'setup') return;
+  const h = M.sides[0].board.find(x => x.hid === hid); if (!h) return;
+  const k = HERO_ABILITIES[hid].indexOf(ab), st = abTileState(h, ab, k); M.abShow = { hid, ab };
+  if (st === 'on') { h.ex = h.ex.filter(a => a !== ab); SFX.tap(); buzz(8); }
+  else if (st === 'buy') {
+    if (exOf(h).length >= AB_MAX_EXTRA) toast('All 3 abilities are already on');
+    else if (freeSlots() < AB_ORB) toast(`No Rift Orbs left. Send a hero to the bench to free some.`);
+    else { h.ex = [...exOf(h), ab]; SFX.heal(); buzz(15); tutHook('abBuy', ab); }
+  } else if (st === 'locked') toast(S.heroes[hid] ? `${esc(ABILITIES[ab].name)} unlocks at ${esc(HERO[hid].name)} level ${ABILITY_TROPHIES[k]}` : 'Not unlocked yet');
+  const L = M.lineups[0].units.find(x => x.hid === hid); if (L) L.ex = h.ex;
+  const sel = M.sel; rebuildPreview(); M.sel = sel; panel();
+}
 // stat bubble over the selected hero
 function tipFill(u) {
   const tip = $('#b-tip'); if (!tip) return;
@@ -4879,7 +4985,8 @@ function tipFill(u) {
   const col = u.side === 0 ? '#8cc6ff' : '#ff9aa8';
   tip.innerHTML = `<b style="color:${col}">${u.cap ? icon('i_crown', 'ii') + ' ' : ''}${esc(HERO[u.hid].name)}${u.clone ? ' (copy)' : ''}</b>
     <div class="tip-s"><span>${icon('i_heart', 'ii')}${u.hp}/${u.maxHp}</span><span>${icon('i_swords', 'ii')}${u.atk + (u.bonus || 0)}</span><span>${icon('i_boot', 'ii')}${SPEEDS[heroSpeed(u.hid)].name}</span></div>
-    <div class="tip-s"><span>${icon('i_bow', 'ii')}Range ${u.rng}</span>${heroType(u.hid) ? `<span style="color:${TYPES[heroType(u.hid)].color}">${icon(TYPES[heroType(u.hid)].icon, 'ii')}${TYPES[heroType(u.hid)].name}</span>` : ''}</div>`;
+    <div class="tip-s"><span>${icon('i_bow', 'ii')}Range ${u.rng}</span>${heroType(u.hid) ? `<span style="color:${TYPES[heroType(u.hid)].color}">${icon(TYPES[heroType(u.hid)].icon, 'ii')}${TYPES[heroType(u.hid)].name}</span>` : ''}</div>
+    ${HERO_ABILITIES[u.hid] && !u.clone ? `<div class="tip-s"><span class="abpips">Abilities ${HERO_ABILITIES[u.hid].map((a, k) => `<i class="${k < (u.abs || []).length ? 'on' : ''}"></i>`).join('')}</span></div>` : ''}`;
   tip.dataset.uid = u.uid; tip.classList.remove('hidden');
 }
 function tipPlace() {

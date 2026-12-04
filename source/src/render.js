@@ -313,7 +313,8 @@ function bvDraw(V, now) {
       g.globalAlpha = 1;
     }
     for (const u of rs.units) {
-      if (u.side !== 0 || !u.alive || !u.ab || ABILITIES[u.ab].kind !== 'start') continue; const ab = u.ab;
+      if (u.side !== 0 || !u.alive) continue;
+      for (const ab of (u.abs || []).filter(a => ABILITIES[a].kind === 'start')) {
       const at = V.drag && V.drag.uid === u.uid ? V.hover : u; if (!at) continue;
       const pulse = 0.22 + 0.1 * Math.sin(t * 5), col = HERO[u.hid].color;
       const box = (x, y, c) => { if (!inB(x, y)) return; g.globalAlpha = pulse; g.fillStyle = c; g.fillRect(x * TILE + 2, y * TILE + 2, TILE - 4, TILE - 4); g.globalAlpha = 1; corners(g, x, y, c, 0); };
@@ -323,6 +324,7 @@ function bvDraw(V, now) {
       if (ab === 'firewall') { const ty = at.y - 2; for (let x = at.x - 1; x <= at.x + 1; x++) box(x, ty, '#ff6a2a'); }
       if (ab === 'mine') box(at.x, at.y - 2, '#4ff0ff');
       if (ab === 'rally' || ab === 'warcry') for (const [dx, dy] of DIR8) { const x = at.x + dx, y = at.y + dy; if (inB(x, y) && y >= P0) { g.globalAlpha = pulse * 0.8; g.fillStyle = ab === 'rally' ? '#4ff0ff' : '#ff6b6b'; g.fillRect(x * TILE + 6, y * TILE + 6, TILE - 12, TILE - 12); g.globalAlpha = 1; } }
+      }
       g.globalAlpha = 1;
     }
   }
@@ -425,13 +427,14 @@ function bvDraw(V, now) {
       if (v.hpShow == null) v.hpShow = u.hp;
       v.hpShow = v.hpShow > u.hp ? Math.max(u.hp, v.hpShow - (v.hpShow - u.hp) * Math.min(1, dtF * 5) - u.maxHp * 0.2 * dtF) : u.hp;
       const f = Math.max(0, u.hp / u.maxHp), fs = Math.max(0, v.hpShow / u.maxHp);
-      const startAb = !u.ab || ABILITIES[u.ab].kind !== 'charge';
+      const startAb = !(u.chs && u.chs.length);
       pxRect(g, bx - 1, bty - 0.5, BWD + 2, startAb ? 3.5 : 4.5, '#1b1325');
       if (fs > f) pxRect(g, bx, bty + 0.5, Math.max(1, Math.round(BWD * fs)), 1.5, '#ffffff');
       pxRect(g, bx, bty + 0.5, Math.max(0.5, Math.round(BWD * f * 2) / 2), 1.5, f > 0.5 ? (u.side === 0 ? '#5fd068' : '#ff6b6b') : f > 0.25 ? '#ffd23f' : '#ff4f6b');
       if (u.st.shield > 0 && u.st.shieldT > rs.t) pxRect(g, bx, bty + 0.5, Math.min(BWD, Math.max(1, Math.round(BWD * u.st.shield / u.maxHp))), 1.5, '#4ff0ff');
       if (!startAb) pxRect(g, bx, bty + 2.5, Math.max(0, Math.round(BWD * Math.min(1, u.charge / u.cd))), 1, u.charge >= u.cd ? '#ffffff' : '#b36bff');
       if (u.cap) { pxRect(g, bx + BWD + 1, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, bx + BWD + 1.5, bty, 2, 2, '#ffd23f'); }
+      const nx = u.abs ? u.abs.length - 1 : 0, px0 = bx + BWD + 1 + (u.cap ? 3 : 0); for (let k = 0; k < nx; k++) { pxRect(g, px0 + k * 3, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, px0 + k * 3 + 0.5, bty, 2, 2, '#d6b3ff'); } // bought abilities
       BV.hpLabels.push({ x: bx - 1.5, y: bty + 1.6, hp: u.hp + (u.st.shield > 0 && u.st.shieldT > rs.t ? 0 : 0), col: u.st.shield > 0 && u.st.shieldT > rs.t ? '#9ff8ff' : '#ffffff', a: alpha });
     }
     g.globalAlpha = 1;

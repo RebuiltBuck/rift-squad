@@ -101,17 +101,21 @@ function mkSt() {
 }
 function makeUnit(s, uid, hid, side, ab, x, y, opts) {
   opts = opts || {};
-  const st = heroStats(hid), H = HERO[hid], A = ab ? ABILITIES[ab] : null;
-  const cd = A && A.kind === 'charge' ? A.cd : 1e9;
+  const st = heroStats(hid), H = HERO[hid];
+  const abs = [ab, ...(opts.ex || [])].filter((a, k, l) => a && ABILITIES[a] && l.indexOf(a) === k); ab = abs[0] || null;
+  const chs = abs.filter(a => ABILITIES[a].kind === 'charge').map(a => ({ ab: a, cd: ABILITIES[a].cd, charge: ABILITIES[a].cd * (opts.charge0 || 0.3) }));
+  const cd = chs.length ? chs[0].cd : 1e9;
   const maxHp = opts.hp || Math.max(1, Math.round((st.hp + (opts.hpAdd || 0)) * (opts.hpMul || 1)));
-  return { uid, hid, side, ab: ab || null, role: H.role, cap: !!opts.cap, clone: !!opts.clone, tg: heroTarget(hid), tgFail: 0, dealt: 0, kills: 0,
+  return { uid, hid, side, ab: ab || null, abs, chs, role: H.role, cap: !!opts.cap, clone: !!opts.clone, tg: heroTarget(hid), tgFail: 0, dealt: 0, kills: 0,
     x, y, fx: x, fy: y, mt0: 0, mt1: 0, holdT: 0, hp: maxHp, maxHp, atk: opts.atk || st.atk, as: st.as, rng: st.rng, spd: st.spd, cd,
     charge: cd * (opts.charge0 || 0.3), nextAtk: 0.35 + (opts.i || 0) * 0.05, tgt: null, retgt: 0, alive: true, bonus: 0,
     m: { abilHaste: opts.abilHaste || 1, abil: opts.abil || 0, block: opts.block || 0 },
-    pas: { stone: ab === 'stoneskin' ? 3 : 0, fort: ab === 'snowfort' ? 1 : 0, low: false },
+    pas: { stone: abs.includes('stoneskin') ? 3 : 0, fort: abs.includes('snowfort') ? 1 : 0, low: false },
     st: Object.assign(mkSt(), { shield: opts.shield || 0, shieldT: opts.shield ? 999 : 0 }) };
 }
-// opts: { sides: [{ units:[{hid,ab,x,y}], captain: hid }, {...}], event, variant, seed, timeLimit }
+// the purple bar shows whichever charge ability is closest to firing
+function syncCharge(u) { let b = null; for (const c of u.chs) if (!b || c.charge / c.cd > b.charge / b.cd) b = c; if (b) { u.charge = b.charge; u.cd = b.cd; } }
+// opts: { sides: [{ units:[{hid,ab,ex,x,y}], captain: hid }, {...}], event, variant, seed, timeLimit }
 function newRound(opts) {
   const { tiles, obs } = eventBoard(opts.event, opts.variant);
   const s = { t: 0, tiles, obs, event: opts.event, units: [], pending: [], winner: null, grid: opts.grid != null ? !!opts.grid : GRID_MODE, gridReach: opts.gridReach || 'manh', timeLimit: opts.timeLimit || ((opts.grid != null ? opts.grid : GRID_MODE) ? GRID_ROUND_TIME : ROUND_TIME),
@@ -127,7 +131,7 @@ function newRound(opts) {
       const up = d.up || 0; // Rift Run training: +40% health and +1 damage per level
       s.units.push(makeUnit(s, (side ? 'e' : 'p') + i, d.hid, side, d.ab, d.x, d.y, {
         i, cap: d.hid === S.captain, hpAdd: (capFx.hp || 0) + worldBonus(counts, H.world), hpMul: (S.hpMul || 1) * (1 + 0.4 * up), atk: up ? heroStats(d.hid).atk + up : 0,
-        abilHaste: Math.max(0.3, 1 + (capFx.abilHaste || 0)), abil: capFx.abilDmg || 0, block: capFx.abilBlock || 0, shield: capFx.shieldStart || 0, charge0: S.charge0 }));
+        abilHaste: Math.max(0.3, 1 + (capFx.abilHaste || 0)), abil: capFx.abilDmg || 0, block: capFx.abilBlock || 0, shield: capFx.shieldStart || 0, charge0: S.charge0, ex: d.ex }));
     });
   }
   if (s.grid) for (const u of s.units) u.moveCd = moveTime(s, u, false) * GRID_SLOW; // everyone waits one step before moving
@@ -155,14 +159,15 @@ const targetable = (s, e) => present(s, e) && !(e.st.vanishT > s.t);
 function pushEv(ev, e) { if (ev) ev.push(e); }
 function stunned(s, u) { return u.st.stunT > s.t || u.st.frogT > s.t || u.st.floatT > s.t || u.st.goneT > s.t; }
 const lowHp = u => u.hp * 2 < u.maxHp;
-function dmgOf(u) { return u.atk + u.bonus + (u.ab === 'berserk' && lowHp(u) ? 1 : 0); }
+const hasAb = (u, a) => !!(u && u.abs && u.abs.includes(a));
+function dmgOf(u) { return u.atk + u.bonus + (hasAb(u, 'berserk') && lowHp(u) ? 1 : 0); }
 function interval(s, u) {
-  let k = 1; if (u.st.slowT > s.t) k *= 2; if (u.st.hasteT > s.t) k /= 2; if (u.ab === 'overdrive' && lowHp(u)) k /= 2;
+  let k = 1; if (u.st.slowT > s.t) k *= 2; if (u.st.hasteT > s.t) k /= 2; if (hasAb(u, 'overdrive') && lowHp(u)) k /= 2;
   return u.as * k;
 }
 function moveTime(s, u, diag) { let k = diag ? 1.3 : 1; if (u.st.slowT > s.t) k *= 2; if (u.st.fastT > s.t) k /= 2; return u.spd * k; }
 const plural = (n, w) => n + ' ' + (n === 1 ? w : w === 'enemy' ? 'enemies' : w + 's');
-function cap(ev, u, msg) { pushEv(ev, { t: 'cap', uid: u.uid, ab: u.ab, msg }); }
+function cap(ev, u, msg, ab) { pushEv(ev, { t: 'cap', uid: u.uid, ab: ab || CUR_AB || u.ab, msg }); }
 function nearestFree(s, x, y, side) {
   let best = null, bd = 99;
   for (let yy = 0; yy < BH; yy++) for (let xx = 0; xx < BW; xx++) if (free(s, xx, yy)) {
@@ -185,7 +190,7 @@ function dealDamage(s, src, tgt, amt, ev, kind, sup) {
   kind = kind || 'hit';
   if (tgt.pas.stone > 0 && (kind === 'hit' || kind === 'abil')) { // Stone Skin
     tgt.pas.stone--; pushEv(ev, { t: 'dmg', uid: tgt.uid, src: src ? src.uid : null, amt: 0, absorbed: 1, kind });
-    cap(ev, tgt, tgt.pas.stone ? `blocked a hit (${tgt.pas.stone} left)` : 'blocked a hit (last one)'); return 0;
+    cap(ev, tgt, tgt.pas.stone ? `blocked a hit (${tgt.pas.stone} left)` : 'blocked a hit (last one)', 'stoneskin'); return 0;
   }
   amt = Math.round(amt);
   if (tgt.st.vulnT > s.t && (kind === 'hit' || kind === 'abil')) amt += 1;
@@ -200,9 +205,9 @@ function dealDamage(s, src, tgt, amt, ev, kind, sup) {
   pushEv(ev, { t: 'dmg', uid: tgt.uid, src: src ? src.uid : null, amt: dealt, absorbed, kind, sup: !!sup });
   if (tgt.hp > 0 && lowHp(tgt) && !tgt.pas.low) { // dropping below half health
     tgt.pas.low = true;
-    if (tgt.pas.fort) { tgt.pas.fort = 0; tgt.st.shield = Math.max(tgt.st.shield, 4); tgt.st.shieldT = 999; pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'shield' }); cap(ev, tgt, 'built a snow fort: 4 shield'); }
-    if (tgt.ab === 'overdrive') { pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'haste' }); cap(ev, tgt, 'now attacks twice as fast'); }
-    if (tgt.ab === 'berserk') { pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'rage' }); cap(ev, tgt, 'goes berserk: +1 damage'); }
+    if (tgt.pas.fort) { tgt.pas.fort = 0; tgt.st.shield = Math.max(tgt.st.shield, 4); tgt.st.shieldT = 999; pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'shield' }); cap(ev, tgt, 'built a snow fort: 4 shield', 'snowfort'); }
+    if (hasAb(tgt, 'overdrive')) { pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'haste' }); cap(ev, tgt, 'now attacks twice as fast', 'overdrive'); }
+    if (hasAb(tgt, 'berserk')) { pushEv(ev, { t: 'status', uid: tgt.uid, kind: 'rage' }); cap(ev, tgt, 'goes berserk: +1 damage', 'berserk'); }
   }
   if (tgt.hp <= 0) {
     if (s.revive[tgt.side] > 0 && !tgt.clone) {
@@ -211,7 +216,7 @@ function dealDamage(s, src, tgt, amt, ev, kind, sup) {
     } else {
       tgt.alive = false; if (!tgt.clone && s.lastFell) s.lastFell[tgt.side] = tgt; if (!tgt.clone) { s.stats[tgt.side].lost++; if (src && src.side !== tgt.side) { s.stats[src.side].kills++; src.kills++; } }
       pushEv(ev, { t: 'die', uid: tgt.uid });
-      if (src && src.alive && src.ab === 'plunder' && src.side !== tgt.side) { src.bonus++; pushEv(ev, { t: 'status', uid: src.uid, kind: 'rage' }); cap(ev, src, `plundered: now ${dmgOf(src)} damage`); }
+      if (src && src.alive && hasAb(src, 'plunder') && src.side !== tgt.side) { src.bonus++; pushEv(ev, { t: 'status', uid: src.uid, kind: 'rage' }); cap(ev, src, `plundered: now ${dmgOf(src)} damage`, 'plunder'); }
     }
   }
   return dealt + absorbed;
@@ -224,8 +229,8 @@ function hit(s, src, tgt, bonus, ev, kind) {
   const d = dmgOf(src) + (kind === 'atk' ? (sup ? TYPE_BONUS : 0) : bonus + src.m.abil);
   const r = dealDamage(s, src, tgt, d, ev, kind === 'atk' ? 'hit' : 'abil', sup);
   if (kind === 'atk') {
-    if (src.ab === 'poison' && tgt.alive) applyDot(s, tgt, 'poison', 3, src);
-    if (src.ab === 'lifedrain' && src.alive) heal(s, src, 1, ev);
+    if (hasAb(src, 'poison') && tgt.alive) applyDot(s, tgt, 'poison', 3, src);
+    if (hasAb(src, 'lifedrain') && src.alive) heal(s, src, 1, ev);
   }
   return r;
 }
@@ -233,7 +238,10 @@ function hit(s, src, tgt, bonus, ev, kind) {
 function zap(s, src, tgt, amt, ev) { return dealDamage(s, src, tgt, amt + (src ? src.m.abil : 0), ev, 'abil'); }
 function applyDot(s, t, kind, dur, src) { t.st.dotT = s.t + dur + 0.01; t.st.dotNext = s.t + 1; t.st.dotKind = kind; t.st.dotSrc = src ? src.uid : null; }
 function stun(s, t, dur, ev, kind) { t.st.stunT = Math.max(t.st.stunT, s.t + dur); t.st.stunKind = kind || 'stun'; if (kind === 'frog') t.st.frogT = s.t + dur; if (kind === 'float') t.st.floatT = s.t + dur; pushEv(ev, { t: 'status', uid: t.uid, kind: kind || 'stun' }); }
-function later(s, delay, fn) { s.pending.push({ t: s.t + delay, fn }); }
+// the ability being used right now, so its follow-up captions show the right icon
+let CUR_AB = null;
+function withAb(ab, fn) { const p = CUR_AB; CUR_AB = ab; try { return fn(); } finally { CUR_AB = p; } }
+function later(s, delay, fn) { const ab = CUR_AB; s.pending.push({ t: s.t + delay, fn: ab ? ev => withAb(ab, () => fn(ev)) : fn }); }
 
 // ----- movement -----
 function bfsFrom(s, tx, ty, selfUid) {
@@ -348,8 +356,9 @@ const mostHurt = (s, u, n) => friendsOf(s, u).filter(a => a.hp < a.maxHp).sort((
 const around = (s, u, cx, cy, r) => foesOf(s, u).filter(e => { const p = near(e, cx, cy); return cheb(cx, cy, p[0], p[1]) <= r; });
 
 // ----- round-start abilities (fire once, so placement matters) -----
-function startAbility(s, u, ev) {
-  const ab = u.ab, col = HERO[u.hid].color, fwd = u.side === 0 ? -1 : 1, me = HERO[u.hid];
+function startAbility(s, u, ev, ab) { ab = ab || u.ab; return withAb(ab, () => startAbility0(s, u, ev, ab)); }
+function startAbility0(s, u, ev, ab) {
+  const col = HERO[u.hid].color, fwd = u.side === 0 ? -1 : 1, me = HERO[u.hid];
   const cast = () => { pushEv(ev, { t: 'cast', uid: u.uid, ab, color: col }); s.stats[u.side].abil++; };
   const t0 = s.t + (s.open || 0); // durations count from the end of the opening
   switch (ab) {
@@ -426,8 +435,9 @@ function startAbility(s, u, ev) {
 }
 
 // ----- charge abilities: return true if cast -----
-function castAbility(s, u, ev) {
-  const ab = u.ab; const t = u.tgt && targetable(s, u.tgt) && u.tgt.side !== u.side ? u.tgt : null;
+function castAbility(s, u, ev, ab) { ab = ab || u.ab; return withAb(ab, () => castAbility0(s, u, ev, ab)); }
+function castAbility0(s, u, ev, ab) {
+  const t = u.tgt && targetable(s, u.tgt) && u.tgt.side !== u.side ? u.tgt : null;
   const d = t ? (s.grid ? rdTo(u.x, u.y, t) : reach(s, u.x, u.y, t.x, t.y)) : 99;
   const cast = () => { pushEv(ev, { t: 'cast', uid: u.uid, ab, color: HERO[u.hid].color }); s.stats[u.side].abil++; };
   const shot = (tg, look, color, dl) => pushEv(ev, { t: 'atk', uid: u.uid, tuid: tg.uid, ranged: true, look, color, d: dl || 0.15 });
@@ -501,9 +511,10 @@ function step(s, ev) {
   if (!s.started) {
     s.started = true;
     // opening: round-start abilities go off while every hero stands still, so a good guess about enemy spots pays off
-    const openers = s.units.filter(u => u.alive && u.ab && ABILITIES[u.ab].kind === 'start' && !stunned(s, u));
+    const isStart = a => ABILITIES[a].kind === 'start';
+    const openers = s.units.filter(u => u.alive && (u.abs || []).some(isStart) && !stunned(s, u));
     s.open = openers.length ? OPENING : 0; s.timeLimit += s.open;
-    for (const u of openers) startAbility(s, u, ev);
+    for (const u of openers) for (const a of u.abs.filter(isStart)) if (u.alive) startAbility(s, u, ev, a);
     if (s.open) pushEv(ev, { t: 'opening', dur: s.open });
   }
   s.t = +(s.t + DT).toFixed(3);
@@ -543,9 +554,13 @@ function step(s, ev) {
     if (stunned(s, u) || u.mt1 > s.t || u.holdT > s.t) continue;
     const bad = !u.tgt || !targetable(s, u.tgt) || (u.tgt.side === u.side && !(u.st.charmT > s.t)) || (u.tgt.side !== u.side && u.st.charmT > s.t);
     if (bad || s.t >= u.retgt || (u.st.tauntT > s.t && u.tgt && u.tgt.uid !== u.st.tauntUid)) { u.tgt = chooseTarget(s, u); u.retgt = s.t + 1; }
-    if (u.ab && ABILITIES[u.ab].kind === 'charge' && !(u.st.charmT > s.t)) {
-      u.charge += DT * u.m.abilHaste * (u.st.chargeT > s.t ? 2 : 1); // Haste button: double speed for a while
-      if (u.charge >= u.cd) { if (castAbility(s, u, ev)) { u.charge = 0; if (u.mt1 > s.t || !u.alive) continue; } else u.charge = u.cd; }
+    if (u.chs && u.chs.length && !(u.st.charmT > s.t)) {
+      let moved = false; // each charge ability fills on its own
+      for (const c of u.chs) {
+        c.charge += DT * u.m.abilHaste * (u.st.chargeT > s.t ? 2 : 1); // Haste button: double speed for a while
+        if (c.charge >= c.cd) { if (castAbility(s, u, ev, c.ab)) { c.charge = 0; if (u.mt1 > s.t || !u.alive) { moved = true; break; } } else c.charge = c.cd; }
+      }
+      syncCharge(u); if (moved) continue;
     }
     if (u.boss) { bossTick(s, u, ev); if (!u.alive || s.winner != null) continue; }
     const t = u.tgt; if (!t || !targetable(s, t)) continue;
@@ -625,7 +640,7 @@ function roleFormation(squad, side, rnd, shuffle, obs) {
     const cl = (shuffle ? cols.slice().sort(() => rnd() - 0.5) : cols.slice()).sort((a, b) => colUse(a) - colUse(b)); let placed = false;
     for (let dd = 0; dd < HALF && !placed; dd++) for (const dep of [depth + dd, depth - dd]) {
       if (placed || dep < 0 || dep > HALF - 1) continue; const y = rowAt(side, dep);
-      for (const x of cl) if (okSpot(x, y)) { used.add(x + ',' + y); out.push({ hid: h.hid, ab: h.ab, x, y }); placed = true; break; }
+      for (const x of cl) if (okSpot(x, y)) { used.add(x + ',' + y); out.push({ hid: h.hid, ab: h.ab, ex: h.ex, x, y }); placed = true; break; }
     }
   }
   return out;
@@ -633,7 +648,7 @@ function roleFormation(squad, side, rnd, shuffle, obs) {
 function randomFormation(squad, side, rnd, obs) {
   const spots = []; for (const y of deployRows(side)) for (let x = 0; x < BW; x++) if (!(obs && obs[y * BW + x])) spots.push([x, y]);
   spots.sort(() => rnd() - 0.5);
-  return squad.map((h, i) => ({ hid: h.hid, ab: h.ab, x: spots[i][0], y: spots[i][1] }));
+  return squad.map((h, i) => ({ hid: h.hid, ab: h.ab, ex: h.ex, x: spots[i][0], y: spots[i][1] }));
 }
 // everyone in one or two rows at a random depth
 function lineFormation(squad, side, rnd, obs) {
@@ -642,17 +657,17 @@ function lineFormation(squad, side, rnd, obs) {
   const list = squad.slice().sort((a, b) => ROLE_DEPTH[HERO[a.hid].role] - ROLE_DEPTH[HERO[b.hid].role] || rnd() - 0.5);
   const firstRow = spots.filter(p => p[1] === rowAt(side, d)).sort(() => rnd() - 0.5), second = spots.filter(p => p[1] !== rowAt(side, d)).sort(() => rnd() - 0.5);
   const order = firstRow.concat(second);
-  return list.map((h, i) => ({ hid: h.hid, ab: h.ab, x: order[i][0], y: order[i][1] }));
+  return list.map((h, i) => ({ hid: h.hid, ab: h.ab, ex: h.ex, x: order[i][0], y: order[i][1] }));
 }
 // Guess the opponent's next lineup: heroes keep their last spots, new arrivals go to role spots
 function estimateLineup(board, prev, side, captain, obs) {
   const units = []; const used = new Set();
-  for (const h of board) { const p = prev && prev.units.find(u => u.hid === h.hid); if (p && !used.has(p.x + ',' + p.y)) { used.add(p.x + ',' + p.y); units.push({ hid: h.hid, ab: h.ab, x: p.x, y: p.y }); } }
+  for (const h of board) { const p = prev && prev.units.find(u => u.hid === h.hid); if (p && !used.has(p.x + ',' + p.y)) { used.add(p.x + ',' + p.y); units.push({ hid: h.hid, ab: h.ab, ex: h.ex, x: p.x, y: p.y }); } }
   const rest = board.filter(h => !units.some(u => u.hid === h.hid));
   if (rest.length) { const rf = roleFormation(rest, side, mulberry32(5), false, obs.map((o, i) => o || used.has((i % BW) + ',' + Math.floor(i / BW)) ? 1 : 0)); units.push(...rf); }
   return { units, captain };
 }
-function mirrorLineup(lineup) { return { captain: lineup.captain, units: lineup.units.map(u => ({ hid: u.hid, ab: u.ab, x: u.x, y: BH - 1 - u.y })) }; }
+function mirrorLineup(lineup) { return { captain: lineup.captain, units: lineup.units.map(u => ({ hid: u.hid, ab: u.ab, ex: u.ex, x: u.x, y: BH - 1 - u.y })) }; }
 function bestCaptain(squad) {
   const caps = squad.filter(h => HERO[h.hid].captain); const pool = caps.length ? caps : squad;
   return pool.slice().sort((a, b) => (b.ab ? 1 : 0) - (a.ab ? 1 : 0) || RARITIES[HERO[b.hid].rarity].order - RARITIES[HERO[a.hid].rarity].order)[0].hid;
@@ -702,7 +717,11 @@ function newMatchSide(deck) { return { captain: deck[0].hid, board: [deck[0]], b
 function sideCap(round, lostLast) { return slotCap(round) + (lostLast ? COMEBACK_SLOTS : 0); }
 // keep the board inside the limit (drops the last-added heroes, never the captain)
 function trimBoard(side, cap) {
-  while (slotsUsed(side.board) > cap && side.board.length > 1) { const h = side.board.pop(); side.bench.push(h); }
+  while (slotsUsed(side.board) > cap) {
+    const up = side.board.slice().reverse().find(h => exOf(h).length); // extra abilities go first, then the last-added heroes
+    if (up) { up.ex = up.ex.slice(0, -1); continue; }
+    if (side.board.length <= 1) break; const h = side.board.pop(); h.ex = []; side.bench.push(h);
+  }
 }
 // fill free slots from the bench in deck order (the player's default; they can change it)
 function autoFill(side, cap) {
@@ -714,21 +733,32 @@ function autoFill(side, cap) {
 const AI_STYLES = ['wide', 'big', 'mix'];
 function aiStyleFor(seed) { return AI_STYLES[(seed >>> 0) % AI_STYLES.length]; }
 const AREA_ABS = new Set(['fireball', 'flamering', 'firewall', 'avalanche', 'chain', 'blackhole', 'pepper', 'cauldron', 'zerog', 'whirl', 'quake', 'cannon', 'missiles', 'bomb', 'laser', 'scrap', 'shuriken', 'sandstorm']);
+// orbs spent on extra abilities instead of heroes: 'big' likes them more than another hero, 'wide' only uses leftovers
+const AI_EX_W = { wide: 1.4, mix: 2.2, big: 2.9 };
+const exRoom = h => Math.min(AB_MAX_EXTRA, ((h && h.can) || []).length);
 function aiPickBoard(side, cap, style, diffId, rnd, oppPrev) {
-  const deck = [...side.board, ...side.bench], cap0 = deck.find(h => h.hid === side.captain) || deck[0], rest = deck.filter(h => h !== cap0);
-  const budget = cap - heroCost(cap0.hid); let best = null, bs = -1e9;
-  const oppN = oppPrev ? oppPrev.units.length : 0, smart = diffId !== 'easy';
+  const deck = [...side.board, ...side.bench]; deck.forEach(h => h.ex = []);
+  const cap0 = deck.find(h => h.hid === side.captain) || deck[0], rest = deck.filter(h => h !== cap0);
+  const budget = cap - heroCost(cap0.hid); let best = null, bs = -1e9, bestEx = 0;
+  const oppN = oppPrev ? oppPrev.units.length : 0, smart = diffId !== 'easy', exW = smart ? (AI_EX_W[style] || 2.6) : 0;
   for (let m = 0; m < 1 << rest.length; m++) {
     const pick = rest.filter((h, i) => m & (1 << i)), used = slotsUsed(pick); if (used > budget) continue;
-    let sc = used * 3 + rnd() * (smart ? 0.8 : 2.5);
+    const nEx = exW ? Math.min(budget - used, [cap0, ...pick].reduce((n, h) => n + exRoom(h), 0)) : 0;
+    let sc = used * 3 + nEx * exW + rnd() * (smart ? 0.8 : 2.5);
     if (style === 'wide') sc += pick.length * 1.2; else if (style === 'big') sc += pick.filter(h => heroCost(h.hid) >= 3).length * 1.6 - pick.length * 0.3;
     if (smart && oppPrev) { // answer what they did last round
       if (oppN >= 4) sc += pick.filter(h => AREA_ABS.has(h.ab)).length * 1.5;
       if (oppN <= 2) sc += pick.length * 0.8;
     }
-    if (sc > bs) { bs = sc; best = pick; }
+    if (sc > bs) { bs = sc; best = pick; bestEx = nEx; }
   }
   side.board = [cap0, ...(best || [])]; side.bench = rest.filter(h => !side.board.includes(h));
+  // extra abilities: the captain first, then the priciest heroes ('big' stacks one hero, the others spread them out)
+  const order = [cap0, ...(best || []).slice().sort((a, b) => heroCost(b.hid) - heroCost(a.hid))].filter(h => exRoom(h));
+  for (let n = bestEx, k = 0; n > 0 && order.length; k++) {
+    const h = style === 'big' ? order.find(x => x.ex.length < exRoom(x)) : order[k % order.length]; if (!h) break;
+    if (h.ex.length < exRoom(h)) { h.ex.push(h.can.filter(a => !h.ex.includes(a))[0]); n--; } else if (style === 'big' || order.every(x => x.ex.length >= exRoom(x))) break;
+  }
   return side.board;
 }
 
@@ -816,6 +846,6 @@ function cmdFire(s, side, cu, ev) {
       s.stats[side].lost = Math.max(0, s.stats[side].lost - 1);
       pushEv(ev, { t: 'status', uid: t.uid, kind: 'revive' }); cap(ev, cu, `Undying: ${HERO[t.hid].name} gets back up`); break; }
     case 'plating': fr.forEach(a => heal(s, a, 3, ev)); cap(ev, cu, 'Titan Plating: heal everyone 3'); break;
-    case 'haste': fr.forEach(a => { if (a.cd < 1e8) { a.charge = a.cd; a.st.chargeT = s.t + 5; pushEv(ev, { t: 'status', uid: a.uid, kind: 'haste' }); } }); cap(ev, cu, 'Haste: every ability is ready, then charges twice as fast'); break;
+    case 'haste': fr.forEach(a => { if (a.chs && a.chs.length) { a.chs.forEach(c => c.charge = c.cd); syncCharge(a); a.st.chargeT = s.t + 5; pushEv(ev, { t: 'status', uid: a.uid, kind: 'haste' }); } }); cap(ev, cu, 'Haste: every ability is ready, then charges twice as fast'); break;
   }
 }

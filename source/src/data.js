@@ -255,7 +255,10 @@ const SQUAD_SIZE = 6; // Captain + 5
 const SLOT_START = 5, SLOT_MAX = 9, COMEBACK_SLOTS = 1;
 function slotCap(round) { return Math.min(SLOT_START + Math.max(0, round - 1), SLOT_MAX); }
 function heroCost(hid) { return (HERO[hid] && HERO[hid].cost) || 2; }
-function slotsUsed(list) { return list.reduce((n, h) => n + heroCost(h.hid || h), 0); }
+// in a match, a hero's other abilities can be switched on for Rift Orbs (its equipped one is free), up to all 3
+const AB_ORB = 1, AB_MAX_EXTRA = 2;
+const exOf = h => (h && h.ex) || [];
+function slotsUsed(list) { return list.reduce((n, h) => n + heroCost(h.hid || h) + exOf(h).length * AB_ORB, 0); }
 // bigger heroes are built stronger: health and damage grow with cost
 const COST_HP = { 1: 0.85, 2: 1.3, 3: 1.8, 4: 1.8 }, COST_DMG = { 1: 0, 2: 0, 3: 0, 4: 0 };
 
