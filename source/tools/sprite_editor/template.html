@@ -266,7 +266,9 @@ drawStrip(); pick(HEROES[0].id); requestAnimationFrame(tick);
   if (!db) { $('#saveHelp').textContent = 'Saving needs the page opened on claude.ai. You can still use Copy code and paste it to Claude.'; status(); return; }
   const timer = setTimeout(() => status('Can’t reach your saved edits yet.', 'err'), 10000);
   try { const snap = await db.collection('sprites').get(); clearTimeout(timer);
-    snap.docs.forEach(d => { const v = d.data(); if (v && base(d.id)) saved[d.id] = v; });
+    snap.docs.forEach(d => { const v = d.data(), h = base(d.id); if (!v || !h) return;
+      if (JSON.stringify([v.pal, v.rows]) === JSON.stringify([h.pal, h.rows])) return;   // already in the game: not an edit any more
+      saved[d.id] = v; });
     Object.keys(saved).forEach(id => { if (!isDirty(id) || !work[id] || !work[id].undo.length) { delete work[id]; } });
     drawStrip(); pick(cur.id); }
   catch (e) { clearTimeout(timer); status('Couldn’t load saved edits.', 'err'); }
