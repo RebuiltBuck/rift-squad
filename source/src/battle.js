@@ -136,7 +136,7 @@ function newRound(opts) {
   }
   if (s.grid) for (const u of s.units) u.moveCd = moveTime(s, u, false) * GRID_SLOW; // everyone waits one step before moving
   // captain buttons: both sides fire on their own (AI timing) unless the UI hands side 0 to the player
-  s.cmd = [0, 1].map(side => { const c = HERO[opts.sides[side].captain] && HERO[opts.sides[side].captain].cap; return { id: c && c.cmd || null, used: false }; });
+  s.cmd = [0, 1].map(side => { const cu = s.units.find(u => u.side === side && u.cap && !u.boss), taps = cu ? capTaps(cu) : []; return { id: taps[0] || null, taps, used: false }; });
   s.cmdReq = [false, false]; s.cmdAuto = [true, true]; s.lastFell = [null, null];
   return s;
 }
@@ -457,7 +457,7 @@ function castAbility0(s, u, ev, ab) {
     case 'wrap': case 'freeze': { if (d > Math.max(2, u.rng)) return false; cast(); shot(t, ab === 'wrap' ? 'whip' : 'ice', ab === 'wrap' ? '#ece0c4' : '#bfe8ff', 0.1);
       stun(s, t, 2, ev, ab === 'wrap' ? 'wrap' : 'freeze'); cap(ev, u, `${ab === 'wrap' ? 'wrapped' : 'froze'} ${nm(t)} for 2s`); return true; }
     case 'sandstorm': { const list = around(s, u, u.x, u.y, 2); if (!list.length) return false; cast(); pushEv(ev, { t: 'ringfx', uid: u.uid, r: 2, color: '#e0c98a' });
-      list.forEach(e => { zap(s, u, e, 1, ev); e.st.slowT = s.t + 3; pushEv(ev, { t: 'status', uid: e.uid, kind: 'slow' }); }); cap(ev, u, `slowed ${plural(list.length, 'enemy')}`); return true; }
+      list.forEach(e => { zap(s, u, e, 2, ev); e.st.slowT = s.t + 3; pushEv(ev, { t: 'status', uid: e.uid, kind: 'slow' }); }); cap(ev, u, `slowed ${plural(list.length, 'enemy')}`); return true; }
     case 'chomp3': { if (d > 1) return false; cast(); for (let i = 0; i < 3; i++) later(s, i * 0.18, ev2 => { if (u.alive && t.alive) { pushEv(ev2, { t: 'atk', uid: u.uid, tuid: t.uid, look: 'chomp', color: '#ffffff', d: 0.05 }); hit(s, u, t, 0, ev2, 'abil'); } });
       cap(ev, u, `chomped ${nm(t)} 3 times`); return true; }
     case 'mend': { const fr = friendsOf(s, u); if (!fr.some(a => a.hp < a.maxHp)) return false; cast(); pushEv(ev, { t: 'ringfx', uid: u.uid, r: 9, color: '#5fd068' }); fr.forEach(a => heal(s, a, 1, ev)); cap(ev, u, 'healed every friend for 1'); return true; }
@@ -783,7 +783,7 @@ function simulateMatch(deck0, deck1, d0, d1, ctx, seed) {
 if (typeof module !== 'undefined') module.exports = { newRound, step, simulateRound, simulateMatch, aiLineup, roleFormation, estimateLineup, activeSynergies, heroStats, eventBoard, startAbility, castAbility };
 
 // ---------- captain buttons ----------
-const CAP_CMDS = {
+const CAP_CMDS = { // legacy names (old saves / events); the button now reads ABILITIES of the captain's tap powers
   wall:      { name: 'Shield Wall',   icon: 'i_shield' },
   broadside: { name: 'Broadside',     icon: 'i_cannon' },
   bedrock:   { name: 'Bedrock',       icon: 'i_stone' },
@@ -791,13 +791,15 @@ const CAP_CMDS = {
   plating:   { name: 'Titan Plating', icon: 'i_heart' },
   haste:     { name: 'Haste',         icon: 'i_clock' },
 };
+// a captain's tap powers: they all go off together when the button is tapped
+function capTaps(u) { return (u.abs || []).filter(a => ABILITIES[a].kind === 'tap'); }
 function cmdCaptain(s, side) { return s.units.find(u => u.side === side && u.cap && !u.clone); }
-function cmdCan(s, side) {
-  const c = s.cmd[side];
-  if (c.id === 'undying') { const f = s.lastFell[side]; return !!(f && !f.alive); }
-  if (c.id === 'broadside') return s.units.some(u => u.side !== side && u.alive);
-  return true;
+function tapCan(s, side, a) {
+  const A = ABILITIES[a], foes = s.units.some(u => u.side !== side && u.alive);
+  if (A.cmd === 'undying') { const f = s.lastFell[side]; return !!(f && !f.alive); }
+  return foes;
 }
+function cmdCan(s, side) { return s.cmd[side].taps.some(a => tapCan(s, side, a)); }
 // what the button shows: none | wait (filling, p 0..1) | ready | idle (nothing to do yet) | used | down (captain fell)
 function cmdState(s, side) {
   const c = s.cmd && s.cmd[side]; if (!c || !c.id) return { st: 'none' };
@@ -810,15 +812,20 @@ function cmdState(s, side) {
 function cmdWant(s, side) {
   const fr = s.units.filter(u => u.side === side && u.alive && !u.clone), fo = s.units.filter(u => u.side !== side && u.alive && !u.clone);
   const hurt = fr.reduce((a, u) => a + (u.maxHp - u.hp), 0);
-  switch (s.cmd[side].id) {
+  const cu = cmdCaptain(s, side), near = r => cu ? fo.filter(u => cheb(cu.x, cu.y, u.x, u.y) <= r).length : 0;
+  const want = a => { switch (ABILITIES[a].cmd || ABILITIES[a].via) {
     case 'wall': return s.t >= 4 || hurt >= 4;
     case 'broadside': return fo.length >= 3 || s.t >= 8;
     case 'bedrock': return s.t >= 4.5;
     case 'undying': return true;
     case 'plating': return hurt >= Math.max(4, fr.length * 2) || s.t >= 12;
     case 'haste': return s.t >= 4;
-  }
-  return s.t >= 5;
+    case 'quake': return near(1) >= 2 || (near(1) >= 1 && s.t >= 8);
+    case 'sandstorm': return near(2) >= 2 || s.t >= 9;
+    case 'taunt': return cu && cu.hp >= cu.maxHp * 0.6 && s.t >= 4;
+    case 'missiles': case 'hook': case 'slowtime': return s.t >= 3.5;
+  } return s.t >= 5; };
+  return s.cmd[side].taps.some(a => tapCan(s, side, a) && want(a));
 }
 function cmdTick(s, ev) {
   if (!s.cmd) return;
@@ -829,23 +836,30 @@ function cmdTick(s, ev) {
   }
 }
 function cmdFire(s, side, cu, ev) {
-  const id = s.cmd[side].id, fr = s.units.filter(u => u.side === side && u.alive);
-  pushEv(ev, { t: 'cmd', side, id, uid: cu.uid });
+  const taps = s.cmd[side].taps.filter(a => tapCan(s, side, a));
+  pushEv(ev, { t: 'cmd', side, id: taps[0], ids: taps, uid: cu.uid });
+  for (const a of taps) { const A = ABILITIES[a];
+    if (A.cmd) withAb(a, () => cmdFireOne(s, side, cu, ev, A.cmd));
+    else if (A.via) withAb(a, () => ABILITIES[A.via].kind === 'start' ? startAbility0(s, cu, ev, A.via) : castAbility0(s, cu, ev, A.via));
+  }
+}
+function cmdFireOne(s, side, cu, ev, id) {
+  const fr = s.units.filter(u => u.side === side && u.alive);
   switch (id) {
-    case 'wall': fr.forEach(a => { a.st.shield = Math.max(a.st.shield, 2); a.st.shieldT = 999; pushEv(ev, { t: 'status', uid: a.uid, kind: 'shield' }); }); cap(ev, cu, 'Shield Wall: everyone gets a 2 shield'); break;
+    case 'wall': fr.forEach(a => { a.st.shield = Math.max(a.st.shield, 2); a.st.shieldT = 999; pushEv(ev, { t: 'status', uid: a.uid, kind: 'shield' }); }); cap(ev, cu, 'everyone gets a 2 shield'); break;
     case 'broadside': {
       const fo = s.units.filter(u => u.side !== side && u.alive).sort((a, b) => cheb(cu.x, cu.y, a.x, a.y) - cheb(cu.x, cu.y, b.x, b.y) || a.y - b.y).slice(0, 3);
       fo.forEach((t, k) => { pushEv(ev, { t: 'atk', uid: cu.uid, tuid: t.uid, ranged: true, look: 'cannon', color: '#3a3550', d: 0.2 + k * 0.08 }); later(s, 0.2 + k * 0.08, e2 => { if (t.alive) dealDamage(s, cu, t, 2, e2, 'abil'); }); });
-      cap(ev, cu, `Broadside: ${fo.length} cannonball${fo.length === 1 ? '' : 's'}`); break; }
-    case 'bedrock': fr.forEach(a => { a.st.guardT = s.t + 3; pushEv(ev, { t: 'status', uid: a.uid, kind: 'guard' }); }); cap(ev, cu, 'Bedrock: 1 less damage for 3 seconds'); break;
+      cap(ev, cu, `${fo.length} cannonball${fo.length === 1 ? '' : 's'}`); break; }
+    case 'bedrock': fr.forEach(a => { a.st.guardT = s.t + 3; pushEv(ev, { t: 'status', uid: a.uid, kind: 'guard' }); }); cap(ev, cu, '1 less damage for 3 seconds'); break;
     case 'undying': {
       const t = s.lastFell[side]; if (!t || t.alive) break;
       const spot = unitAt(s, t.x, t.y) ? nearestFree(s, t.x, t.y, side) : [t.x, t.y]; if (!spot) break;
       t.alive = true; t.hp = Math.ceil(t.maxHp / 3); t.pas.low = lowHp(t); t.x = t.fx = spot[0]; t.y = t.fy = spot[1]; t.mt0 = t.mt1 = s.t;
       t.st.stunT = 0; t.st.dotT = 0; t.tgt = null; t.nextAtk = s.t + 0.6; if (s.grid) t.moveCd = s.t + moveTime(s, t, false) * GRID_SLOW;
       s.stats[side].lost = Math.max(0, s.stats[side].lost - 1);
-      pushEv(ev, { t: 'status', uid: t.uid, kind: 'revive' }); cap(ev, cu, `Undying: ${HERO[t.hid].name} gets back up`); break; }
-    case 'plating': fr.forEach(a => heal(s, a, 3, ev)); cap(ev, cu, 'Titan Plating: heal everyone 3'); break;
-    case 'haste': fr.forEach(a => { if (a.chs && a.chs.length) { a.chs.forEach(c => c.charge = c.cd); syncCharge(a); a.st.chargeT = s.t + 5; pushEv(ev, { t: 'status', uid: a.uid, kind: 'haste' }); } }); cap(ev, cu, 'Haste: every ability is ready, then charges twice as fast'); break;
+      pushEv(ev, { t: 'status', uid: t.uid, kind: 'revive' }); cap(ev, cu, `${HERO[t.hid].name} gets back up`); break; }
+    case 'plating': fr.forEach(a => heal(s, a, 3, ev)); cap(ev, cu, 'heal everyone 3'); break;
+    case 'haste': fr.forEach(a => { a.st.hasteT = s.t + 3; if (a.chs && a.chs.length) { a.chs.forEach(c => c.charge = c.cd); syncCharge(a); } pushEv(ev, { t: 'status', uid: a.uid, kind: 'haste' }); }); cap(ev, cu, 'everyone attacks twice as fast, abilities ready'); break;
   }
 }

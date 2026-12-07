@@ -1,4 +1,7 @@
 // ===== Rift Squad: game data =====
+// every hero can drop from chests from the very first one, whatever your trophies (rarity only changes how often)
+const HEROES_FROM_START = true;
+const rarityArena = r => HEROES_FROM_START ? 0 : RARITIES[r].arena;
 const RARITIES = {
   common:    { name: 'Common',    color: '#aab3c0', order: 0, shardCoin: 20,  weight: 1.0,  arena: 0 },
   rare:      { name: 'Rare',      color: '#4fa3ff', order: 1, shardCoin: 240,  weight: 0.8,  arena: 1 },
@@ -45,8 +48,21 @@ const HERO_ROAD = [null,
 const HERO_MAX = 10;
 // wild trophies: a rare chest drop you can put on any hero you like
 const WILD_CHANCE = { hero: 0, mega: 0.4, resource: 0 }; // Hero Chests only ever give one hero
-const AB_KIND = { charge: 'Charge', start: 'Round start', passive: 'Passive' };
+const AB_KIND = { charge: 'Charge', start: 'Round start', passive: 'Passive', tap: 'Captain tap' };
 const ABILITIES = {
+  // ----- captain tap powers: they go off together when you tap the captain button (cmd = a team power, via = the same effect as that ability) -----
+  c_wall:      { name: 'Shield Wall',     icon: 'i_shield',  kind: 'tap', cmd: 'wall',      desc: 'Every friend gets a 2 shield.' },
+  c_broadside: { name: 'Broadside',       icon: 'i_cannon',  kind: 'tap', cmd: 'broadside', desc: 'Cannonballs hit the 3 closest enemies for 2.' },
+  c_bedrock:   { name: 'Bedrock',         icon: 'i_stone',   kind: 'tap', cmd: 'bedrock',   desc: 'Your team takes 1 less damage for 3 seconds.' },
+  c_undying:   { name: 'Undying',         icon: 'i_cross',   kind: 'tap', cmd: 'undying',   desc: 'The last friend who fell gets back up with a third of its health.' },
+  c_plating:   { name: 'Titan Plating',   icon: 'i_heart',   kind: 'tap', cmd: 'plating',   desc: 'Heals every friend 3.' },
+  c_haste:     { name: 'Haste',           icon: 'i_clock',   kind: 'tap', cmd: 'haste',     desc: 'Every friend attacks twice as fast for 3 seconds, and their abilities charge up right away.' },
+  t_taunt:     { name: 'Taunt',           icon: 'i_taunt',   kind: 'tap', via: 'taunt',     desc: 'Every enemy on the board must attack him for 3 seconds.' },
+  t_hook:      { name: 'Grappling Hook',  icon: 'i_hook',    kind: 'tap', via: 'hook',      desc: 'Pulls the farthest enemy in her lane next to her.' },
+  t_quake:     { name: 'Quake',           icon: 'i_quake',   kind: 'tap', via: 'quake',     desc: 'Stuns every enemy next to him for 2 seconds.' },
+  t_sandstorm: { name: 'Sandstorm',       icon: 'i_whirl',   kind: 'tap', via: 'sandstorm', desc: 'Enemies within 2 tiles take 2 and are slowed for 3 seconds.' },
+  t_missiles:  { name: 'Missile Barrage', icon: 'i_missile', kind: 'tap', via: 'missiles',  desc: '2 damage to the 3 closest enemies.' },
+  t_slowtime:  { name: 'Slow Time',       icon: 'i_clock',   kind: 'tap', via: 'slowtime',  desc: 'All enemies move and attack at half speed for 4 seconds.' },
   // Sir Bruno
   bash:      { name: 'Shield Bash',     icon: 'i_hit',      kind: 'charge', cd: 6, desc: '+1 damage and knocks the enemy back a tile.' },
   rally:     { name: 'Rally',           icon: 'i_shield',   kind: 'start',  desc: 'Friends next to him get a 2 shield.' },
@@ -62,13 +78,13 @@ const ABILITIES = {
   // Mumbo
   wrap:      { name: 'Wrap',            icon: 'i_wrap',     kind: 'charge', cd: 7, desc: 'Bandages an enemy up to 2 tiles away: stunned for 2 seconds.' },
   curse:     { name: 'Curse',           icon: 'i_skull',    kind: 'start',  desc: 'The closest enemy takes +1 from every hit for 5 seconds.' },
-  sandstorm: { name: 'Sandstorm',       icon: 'i_whirl',    kind: 'charge', cd: 8, desc: 'Enemies within 2 tiles take 1 and are slowed for 3 seconds.' },
+  sandstorm: { name: 'Sandstorm',       icon: 'i_whirl',    kind: 'charge', cd: 8, desc: 'Enemies within 2 tiles take 2 and are slowed for 3 seconds.' },
   // Titan Rex
   chomp3:    { name: 'Chomp Combo',     icon: 'i_teeth',    kind: 'charge', cd: 6, desc: 'Bites his target 3 times quickly.' },
   overdrive: { name: 'Overdrive',       icon: 'i_ff',       kind: 'passive', desc: 'Below half health, attacks twice as fast.' },
   missiles:  { name: 'Missile Barrage', icon: 'i_missile',  kind: 'start',  desc: '2 damage to the 3 closest enemies.' },
   // Chrono
-  mend:      { name: 'Mend',            icon: 'i_cross',    kind: 'charge', cd: 6, desc: 'Heals every friend for 1.' },
+  mend:      { name: 'Mend',            icon: 'i_cross',    kind: 'charge', cd: 4, desc: 'Heals every friend for 1.' },
   haste:     { name: 'Haste',           icon: 'i_ff',       kind: 'charge', cd: 8, desc: 'Friends within 2 tiles attack twice as fast for 3 seconds.' },
   slowtime:  { name: 'Slow Time',       icon: 'i_clock',    kind: 'start',  desc: 'All enemies move and attack at half speed for 4 seconds.' },
   // Zip-9
@@ -129,8 +145,9 @@ const ABILITIES = {
   firewall:  { name: 'Fire Wall',       icon: 'i_firewall', kind: 'start',  desc: 'Sets 3 tiles 2 ahead of her on fire for 6 seconds: 1 damage a second to enemies in them.' },
 };
 const HERO_ABILITIES = {
-  bruno: ['bash', 'rally', 'taunt'], marla: ['cannon', 'plunder', 'hook'], rocco: ['boulder', 'stoneskin', 'quake'],
-  mumbo: ['wrap', 'curse', 'sandstorm'], rex: ['chomp3', 'overdrive', 'missiles'], chrono: ['mend', 'haste', 'slowtime'],
+  // captains: 2 tap powers (fired together by the captain button) + 1 that works on its own all round
+  bruno: ['c_wall', 't_taunt', 'rally'], marla: ['c_broadside', 't_hook', 'plunder'], rocco: ['c_bedrock', 't_quake', 'stoneskin'],
+  mumbo: ['c_undying', 't_sandstorm', 'curse'], rex: ['c_plating', 't_missiles', 'overdrive'], chrono: ['c_haste', 't_slowtime', 'mend'],
   zip: ['laser', 'overclock', 'mine'], nova: ['heal', 'bubble', 'drone'], gus: ['poison', 'scrap', 'backstab'],
   dusty: ['quickdraw', 'bomb', 'lasso'], bao: ['snack', 'pepper', 'feast'], kit: ['dash', 'shuriken', 'smoke'],
   yuki: ['freeze', 'snowfort', 'avalanche'], volt: ['turbo', 'nitro', 'chain'], hex: ['frog', 'drain', 'cauldron'],
@@ -166,33 +183,27 @@ const WORLDS = {
   cosmic:   { name: 'Cosmic',   color: '#8fd3ff' },
 };
 
-// cap = Captain power (Captains only)
+// captain: true = can lead a squad; a captain's tap powers (kind 'tap' in ABILITIES) go off together from the captain button
 const HEROES = [
-  { id: 'bruno',  captain: true, name: 'Sir Bruno',     world: 'kingdom',  origin: 'Knight',           rarity: 'common',    role: 'tank',    color: '#3a6fd8', hp: 15, dmg: 1, as: 1.2, cost: 3, rng: 1, look: 'slash', lc: '#ffffff',
-    cap: { name: 'Shield Wall', desc: 'Tap: every friend gets a 2 shield.', cmd: 'wall' } },
-  { id: 'marla',  captain: true, name: 'Captain Marla', world: 'rogues',   origin: 'Pirate',           rarity: 'common',    role: 'fighter', color: '#c0392b', hp: 10, dmg: 2, as: 1.1, cost: 2, rng: 1, look: 'slash2', lc: '#ffe9a8',
-    cap: { name: 'Broadside', desc: 'Tap: cannonballs hit the 3 closest enemies for 2.', cmd: 'broadside' } },
-  { id: 'rocco',  captain: true, name: 'Rocco',         world: 'wild',     origin: 'Living Mountain',  rarity: 'common',    role: 'tank',    color: '#9a8f86', hp: 16, dmg: 2, as: 1.8, cost: 3, rng: 1, look: 'smash', lc: '#c8b8a8',
-    cap: { name: 'Bedrock', desc: 'Tap: for 3 seconds your team takes 1 less damage.', cmd: 'bedrock' } },
-  { id: 'mumbo',  captain: true, name: 'Mumbo',         world: 'spooky',   origin: 'Mummy King',       rarity: 'epic',      role: 'tank',    color: '#e8dcc0', hp: 14, dmg: 1, as: 1.3, cost: 3, rng: 2, look: 'whip', lc: '#ece0c4',
-    cap: { name: 'Undying', desc: 'Tap: the last friend who fell gets back up with a third of its health.', cmd: 'undying' } },
-  { id: 'rex',    captain: true, name: 'Titan Rex',     world: 'machines', origin: 'Dino Mech',        rarity: 'legendary', role: 'tank',    color: '#4caf50', hp: 16, dmg: 2, as: 1.6, cost: 4, rng: 1, look: 'chomp', lc: '#ffffff',
-    cap: { name: 'Titan Plating', desc: 'Tap: heal every friend 3.', cmd: 'plating' } },
-  { id: 'chrono', captain: true, name: 'Chrono',        world: 'cosmic',   origin: 'Time Wizard',      rarity: 'legendary', role: 'healer',  color: '#3b5bdb', hp: 8, dmg: 1, as: 1.2, cost: 2, rng: 3, look: 'orb', lc: '#7fb2ff',
-    cap: { name: 'Haste', desc: 'Tap: every friend\'s ability charges up right away, then charges twice as fast for 5 seconds.', cmd: 'haste' } },
+  { id: 'bruno',  captain: true, name: 'Sir Bruno',     world: 'kingdom',  origin: 'Knight',           rarity: 'common',    role: 'tank',    color: '#3a6fd8', hp: 16, dmg: 1, as: 1.2, cost: 3, rng: 1, look: 'slash', lc: '#ffffff' },
+  { id: 'marla',  captain: true, name: 'Captain Marla', world: 'rogues',   origin: 'Pirate',           rarity: 'common',    role: 'fighter', color: '#c0392b', hp: 9, dmg: 2, as: 1.1, cost: 2, rng: 1, look: 'slash2', lc: '#ffe9a8' },
+  { id: 'rocco',  captain: true, name: 'Rocco',         world: 'wild',     origin: 'Living Mountain',  rarity: 'common',    role: 'tank',    color: '#9a8f86', hp: 15, dmg: 2, as: 1.8, cost: 3, rng: 1, look: 'smash', lc: '#c8b8a8' },
+  { id: 'mumbo',  captain: true, name: 'Mumbo',         world: 'spooky',   origin: 'Mummy King',       rarity: 'epic',      role: 'tank',    color: '#e8dcc0', hp: 14, dmg: 1, as: 1.3, cost: 3, rng: 2, look: 'whip', lc: '#ece0c4' },
+  { id: 'rex',    captain: true, name: 'Titan Rex',     world: 'machines', origin: 'Dino Mech',        rarity: 'legendary', role: 'tank',    color: '#4caf50', hp: 19, dmg: 2, as: 1.6, cost: 4, rng: 1, look: 'chomp', lc: '#ffffff' },
+  { id: 'chrono', captain: true, name: 'Chrono',        world: 'cosmic',   origin: 'Time Wizard',      rarity: 'legendary', role: 'healer',  color: '#3b5bdb', hp: 8, dmg: 1, as: 1.2, cost: 2, rng: 3, look: 'orb', lc: '#7fb2ff' },
   { id: 'zip',    name: 'Zip-9',        world: 'machines', origin: 'Robot',          rarity: 'common',    role: 'ranged',  color: '#4ff0ff', hp: 4, dmg: 1, as: 1.0, cost: 1, rng: 3, look: 'bolt', lc: '#4ff0ff' },
-  { id: 'nova',   name: 'Nova',         world: 'cosmic',   origin: 'Space Medic',    rarity: 'common',    role: 'healer',  color: '#ff7ab8', hp: 5, dmg: 1, as: 1.1, cost: 1, rng: 2, look: 'orb', lc: '#ff8ac8' },
+  { id: 'nova',   name: 'Nova',         world: 'cosmic',   origin: 'Space Medic',    rarity: 'common',    role: 'healer',  color: '#ff7ab8', hp: 4, dmg: 1, as: 1.1, cost: 1, rng: 2, look: 'orb', lc: '#ff8ac8' },
   { id: 'gus',    name: 'Gus',          world: 'wild',     origin: 'Goblin',         rarity: 'common',    role: 'fighter', color: '#6cc24a', hp: 6, dmg: 1, as: 0.7, tg: 'back', cost: 1, rng: 1, look: 'stab', lc: '#e8eef5' },
   { id: 'dusty',  name: 'Dusty',        world: 'rogues',   origin: 'Cowboy',         rarity: 'common',    role: 'ranged',  color: '#c98a3a', hp: 4, dmg: 2, as: 1.6, tg: 'weak', cost: 2, rng: 4, look: 'bullet', lc: '#ffd23f' },
-  { id: 'bao',    name: 'Chef Bao',     world: 'kingdom',  origin: 'Royal Chef',     rarity: 'common',    role: 'healer',  color: '#ff9aa8', hp: 6, dmg: 1, as: 1.3, cost: 2, rng: 2, look: 'lob', lc: '#fff3d6' },
+  { id: 'bao',    name: 'Chef Bao',     world: 'kingdom',  origin: 'Royal Chef',     rarity: 'common',    role: 'healer',  color: '#ff9aa8', hp: 7, dmg: 1, as: 1.3, cost: 2, rng: 2, look: 'lob', lc: '#fff3d6' },
   { id: 'kit',    name: 'Kit',          world: 'rogues',   origin: 'Ninja',          rarity: 'rare',      role: 'fighter', color: '#e03c3c', hp: 5, dmg: 1, as: 0.6, tg: 'back', cost: 1, rng: 1, look: 'slash2', lc: '#ffffff' },
   { id: 'yuki',   name: 'Yuki',         world: 'wild',     origin: 'Yeti',           rarity: 'rare',      role: 'tank',    color: '#7cc8f2', hp: 13, dmg: 1, as: 1.4, cost: 2, rng: 1, look: 'punch', lc: '#bfe8ff' },
   { id: 'volt',   name: 'Volt',         world: 'machines', origin: 'Mech Racer',     rarity: 'rare',      role: 'fighter', color: '#ffd23f', hp: 7, dmg: 1, as: 0.8, cost: 1, rng: 1, look: 'punch', lc: '#ffe94f' },
-  { id: 'hex',    name: 'Hex',          world: 'spooky',   origin: 'Witch',          rarity: 'epic',      role: 'ranged',  color: '#7b3fd1', hp: 4, dmg: 1, as: 1.2, tg: 'weak', cost: 2, rng: 3, look: 'hex', lc: '#c07bff' },
+  { id: 'hex',    name: 'Hex',          world: 'spooky',   origin: 'Witch',          rarity: 'epic',      role: 'ranged',  color: '#7b3fd1', hp: 5, dmg: 1, as: 1.2, tg: 'weak', cost: 2, rng: 3, look: 'hex', lc: '#c07bff' },
   { id: 'luna',   name: 'Luna',         world: 'cosmic',   origin: 'Astronaut',      rarity: 'epic',      role: 'ranged',  color: '#8fd3ff', hp: 5, dmg: 1, as: 1.1, cost: 2, rng: 3, look: 'star', lc: '#fff3a8' },
   { id: 'ragnar', name: 'Ragnar',       world: 'kingdom',  origin: 'Viking',         rarity: 'epic',      role: 'fighter', color: '#e07b2a', hp: 9, dmg: 3, as: 1.9, tg: 'big', cost: 3, rng: 1, look: 'chop', lc: '#ffffff' },
   { id: 'vex',    name: 'Countess Vex', world: 'spooky',   origin: 'Vampire',        rarity: 'mythic',    role: 'fighter', color: '#e0193a', hp: 7, dmg: 2, as: 1.0, tg: 'back', cost: 2, rng: 1, look: 'claw', lc: '#ff3b5c' },
-  { id: 'zorp',   name: 'Zorp',         world: 'cosmic',   origin: 'Alien',          rarity: 'mythic',    role: 'ranged',  color: '#7ee05a', hp: 4, dmg: 1, as: 1.0, tg: 'weak', cost: 2, rng: 3, look: 'zap', lc: '#7dff6b' },
+  { id: 'zorp',   name: 'Zorp',         world: 'cosmic',   origin: 'Alien',          rarity: 'mythic',    role: 'ranged',  color: '#7ee05a', hp: 5, dmg: 1, as: 1.0, tg: 'weak', cost: 2, rng: 3, look: 'zap', lc: '#7dff6b' },
   { id: 'ember',  name: 'Ember',        world: 'kingdom',  origin: 'Fire Mage',      rarity: 'mythic',    role: 'ranged',  color: '#ff8a2a', hp: 4, dmg: 2, as: 1.5, cost: 3, rng: 4, look: 'fireball', lc: '#ff8a2a' },
 ];
 const HERO = {}; HEROES.forEach(h => HERO[h.id] = h);

@@ -926,6 +926,8 @@ img.sm { width: 12px; height: 12px; }
 .abpips { color: #d6b3ff; display: inline-flex; align-items: center; gap: 3px; }
 .abpips i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #b36bff; display: inline-block; box-sizing: border-box; }
 .abpips i.on { background: #b36bff; }
+
+.cmdb .cmdn { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 13px; background: #b36bff; color: #fff; border-radius: 8px; padding: 0 5px; line-height: 16px; }
 </style>
 </head>
 <body>
@@ -963,6 +965,9 @@ const SPRITES_DATA = {"_common":{"k":"#1b1325","e":"#1b1325","w":"#ffffff","s":"
 const SPRITES32 = {"bruno":{"w":24,"h":22,"pal":["#3a4058","#d83030","#f87070","#902828","#a8b0c8","#f8f8f8","#d8e0e8","#707890","#f8d8b0","#283040","#b0b8c8","#f89898","#e0a070","#182868","#70a0f8","#f8e070","#c89828","#3868d0","#2848a0","#7a4a28","#282838","#585868"],"rows":["...........00...........","..........0120..........",".........03110..........","........00030000........",".......0444444440.0.....",".......0556466670050....",".......0677777770050....",".......0488888870050....",".......04898898700a0....",".......04b9889b70050....",".......04c8888c70050....",".......077cccc770050....",".......0000000000050....","....dddddeeffee64gfg....","....defedhffffh47660....","....dfffdhhffhh70440....","....defhdihhhhi0.0j0....","....dhfidiiiiii0..g.....",".....did04700470........","......d.kllkkllk........",".......klllkklllk.......","........................"],"front":[[4,13,8,19],[9,17,15,17]]},"marla":{"w":24,"h":22,"pal":["#000000","#555572","#f7a0ad","#f37688","#830518","#414157","#303040","#929292","#111118","#ea0f30","#f8f8f8","#020101","#c2824f","#fef8f1","#1e1828","#fbe3c6","#57361b","#f8d0a0","#283040","#f7af5a","#5b8cbd","#ffffff","#8a5830","#a86b3b","#aec4db","#370c0a","#dd7772","#d4544d","#c83830","#92251f","#f0f0f0","#cecaca","#f8d040","#685204","#da7a06","#5b61a7","#4a4f8b","#73533c","#553d2c"],"rows":["................0000....","......00000..0002334....",".....01565577158994.....","....0066666aa6665500....","...01566666aa66666550...","....0066666666666800....",".....08886666668880.....","......bcdeeeeeefcb.k....","......bghhiheeejgb.lk...","......bgjhiheeejgb.ok...","......bmnjhhhhjcgb.klk..","......bggpjjjjpggb.ko...","......pqrrllllqrrp.ko...",".....prssquuuvqsrs.ko...",".....prstwuuuuwtrsxwwx..",".....prstsvuuvstsyhfy...",".....yfht15ww55tsyhhy...",".....yhhsrrssrrsp.yx....","......yyttttttttp.......","........0zA00zA0........","........0zA00zA0........",".......0BCC00BCC0......."],"front":[[5,16,7,18],[17,14,21,17],[8,18,15,18]]},"rocco":{"w":24,"h":22,"pal":["#172e12","#94c688","#77b869","#43382d","#60a850","#c6bfb8","#b2a89f","#427b35","#a09488","#81705f","#f8b030","#3a322e","#191512","#a49b94","#8f847c","#7a7068","#574c44"],"rows":[".........000000.........","........01222220........",".......3144444423.......","......356777777563......","......388666666893......",".....35888888888863.....",".....388aaa88aaa893.....",".....388aaa88aaa893.....",".....39888888888893.....","......388bbbbbb893......","......399998888893......","...ccc338888888933ccc...","..cede566668888866deec..","..cefg888b888gb889fgec..","..cefg8888bgg8b889fgec..","..cefg888ggb888b89fgec..","..cegg8gg888888b89ggec..","...c5689888888889866c...","...c889c99999999c889c...","....333deeeccdeee333....","......cdeeeccdeeec......","......cggggccggggc......"],"front":[[3,17,7,18],[4,19,6,19],[16,17,20,18],[17,19,19,19],[8,18,15,18]],"blink":[[8,6],[9,6],[10,6],[13,6],[14,6],[15,6]]},"mumbo":{"w":24,"h":23,"pal":["#6d5603","#f6de89","#f3d25e","#7e93e1","#5974d8","#f0c838","#d5a90b","#213ca0","#0c1844","#685204","#3858d0","#ffffff","#f6f0e3","#f8d040","#ece0c4","#2a2418","#40b838","#c69a33","#dec58b","#ab915e","#dfd7c7","#cfc3aa","#3b2f22","#efe6cf","#d6c8a6","#c99a1e","#f2c94c","#b3a17a","#7a5a10","#8a7752"],"rows":[".........007700.........","........01234120........",".......0156775520.......","......015552255520......","......836556655638......",".....99a466bc663799.....","....9dddd4beec3dddd9....",".....8aaaffffffaa78.....",".....9aaafgffgfaa79.....","....9ddddffffffdddd9....",".....8a7hiiijjj8a78.....","....83a79kllbch9aa48....","....9dddd00bi00dddd9....",".....mnoopqqqqpoonm.....",".....mnrononnonornm.....",".....mormonrrnomrom.....",".....mnrmpqqqqpmrnm.....",".....sqpmnonnonmpqs.....",".....monmonrrnomnom.....","......mmmnnmmnnmmm......","........mnommonm........","........mnommonm........",".......mrttmmrttm......."],"front":[[5,17,7,19],[16,17,18,19],[8,19,15,19]],"blink":[[10,8],[13,8]]},"rex":{"w":24,"h":22,"pal":["#123313","#87cb8a","#67bd6b","#4cb050","#338236","#ff3b3b","#7a2828","#f8f8f8","#000000","#1c2029","#707a8c","#4d5668","#a0a7b3","#868f9e","#475c79","#e3e7ec","#c8cfd9","#b0bac8","#8295af","#58f0ff"],"rows":[".........000000.........",".......0012222200.......","......012333333220......","......033333333340......",".....01355333355320.....",".....03355333355340.....",".....03333333333340.....",".....04376767676340.....","......036666666630......","......036767676730......",".......0333333340.......","......9cbbbbbbbbd9......","....99efggggggggge99....","...9cdfhhicdddhhhgcd9...","...9abhhhiajjbhhhiab9...","...9abhhhiajjbhhhiab9...","...9abhhhibbbbhhhiab9...","...9bbihhhgggghhhibb9...","...0122iiiiiiiiii1220...","...04449cdd99cdd94440...",".......9cdd99cdd9.......","......9abbb99abbb9......"],"front":[[3,18,6,19],[17,18,20,19],[7,18,16,18]]},"chrono":{"w":24,"h":22,"pal":["#0c1a51","#8498e6","#5e78df","#685204","#3c5cd8","#1e3caf","#f8d040","#007cd7","#49b2ff","#90d0ff","#020309","#4965d0","#304dba","#172764","#fef8f1","#fbe3c6","#462915","#000000","#da7a06","#283040","#f8d0a0","#f7af5a","#7c7cb9","#ffffff","#f4f4f8","#c7c7de"],"rows":["..........0000....333...",".........012220..39983..","........0144450..39683..",".......014464420.38873..",".......046444650..333...",".....0015555555200.6....","....0bcccccccccccc363...","....0dddddefffddddhgh...",".....000iejkkjfi00hgh...",".......ielkkkklfi.hgh...",".......mnnllllnnm.hgh...",".......moonnnnopm.hgh...",".......0oooooop00.hgh...","......01pooooop120hgh...",".....0142ooooop444iih...",".....0445oooop144ikkh...",".....0555pooop444ikkh...",".....ifl42ppp14445iih...",".....ikl5522255555hgh...","......iiccccccccc0.h....","......0dddddddddd0......",".......0ggg00ggg0......."],"front":[[5,17,7,19],[17,0,21,6],[18,7,21,19]]},"zip":{"w":24,"h":22,"pal":["#957c07","#f8e070","#425773","#546276","#dce1e7","#c0c9d4","#a8b4c4","#242b37","#798fab","#abb2be","#1c2434","#58f0ff","#f89030","#000000","#007f8b","#788297","#626c7f","#2f3542","#919baa"],"rows":["...........77...........","..........0110..........","........22233222........",".......2455555552.......","......246666666652......","......766666666687......",".....796aaaaaaaa897.....",".....736abbaabba837.....",".....736aaaaaaaa837.....","......266666666682......","......286666666682......",".......2666666682.......","....777766666668777.....","...7959966cccc68959ddde.","...7959966c11c68937fggb.","...7357366cccc689dghhhh.","...dfgd36666666897dd....","...dggd38888888837......","....dd.779i779i77.......","........d337733d........",".......dfggddfggd.......","........................"],"front":[[3,15,6,18],[8,17,15,17]]},"nova":{"w":24,"h":22,"pal":["#be025a","#fdd2e6","#faa7ce","#f880b8","#f83892","#fef8f1","#fbe3c6","#283040","#f8d0a0","#f7af5a","#f8a0a0","#6b6bc6","#ffffff","#f0f0f8","#e83838","#bdbde3","#0f4221","#83dba2","#60d188","#40c870","#f8f8f8","#279950","#da7a06","#111848","#8b95dc","#6775d1","#000000","#2a399e","#5a5a8d","#484871","#c0703a"],"rows":["........................","...........00...........",".........001200.........","........01233220........",".......0133333320.......",".......0334444340.......","......013456664320......","......034578876340......","......034878879340......","......044888889340......",".......03a8888a40.......",".......0449999440.......",".......bbccccccbb.......","......bccddeeddccbb.....",".....bcdddeeeeddddcb....",".....bcdfdeeeedfd88ugg..",".....u88fddeeddfbuukig..",".....u88ffffffffbgkkkg..","......uunopnnopn.gikig..","........qrrnnrrq.ggggg..",".......qsttqqsttq.......","........................"],"front":[[4,17,7,18],[16,15,21,19],[8,17,16,17]]},"gus":{"w":24,"h":22,"pal":["#224514","#a4d790","#89cb6e","#70c050","#4e9831","#f8e060","#283040","#f8f8f8","#7a2828","#020101","#526f9a","#c2824f","#a86b3b","#fdfdfe","#8a5830","#57361b","#99aac3","#bb723d","#995d32","#000000","#93724e","#755b3e","#2d2216","#73533c","#553d2c"],"rows":["........................","........................","........................","...........00...........","....0....001200....0....","...0100.01233220.0010...","....0120033333400120....",".....04223533532240.....","......044363363440......",".......0033333400.a.....","........04788740..da....","........mmm34mmm..ga....",".....000bcc34bcc0.ga....","....0043eef34eee30ga....","....0344eef34eee4hiih...","....0120eef34eee04120...","....0220eef34eef.0220...",".....00.mff44ffm..hh....","........mklmmklm........","........mmmmmmmm........",".......mnoommnoom.......","........................"],"front":[[4,15,7,17],[17,8,21,16],[8,17,15,17]],"blink":[[10,7],[13,7]]},"dusty":{"w":24,"h":22,"pal":["#0d0803","#c98b55","#b7743a","#986030","#643e1c","#4e2e1a","#da7a06","#fef8f1","#fbe3c6","#f8d0a0","#283040","#f7af5a","#5a3a20","#9d8c8c","#3f0d0d","#ffffff","#d84040","#dbb17c","#946324","#f0f0f0","#cecaca","#c88838","#d19b58","#040405","#828295","#6b6b7e","#353544","#111f37","#86a1d0","#6587c3","#000000","#305089","#9a6337","#784d2b"],"rows":["........555555..........",".......51222225.........","......5133333325........","......5333333345........","....55555555555555......","...5122444444442225.....","....55567888886555......","......679a99a986........","......699a99a9b6........","......6b9cccc9b6........",".......6b9119b6...nn....",".......d6b99b6d..nqqnnn.",".....ddfggggggfddnqokkn.","....djjjhijklljff689ann.","....djkllijkllijk699n...","....djkllijkllidd.66....","....689llijklli.........","....699iiikkiii.........",".....66rstrrstr.........",".......rvvrrvvr.........","......5wxx55wxx5........","........................"],"front":[[4,16,6,18],[7,17,14,17]]},"bao":{"w":24,"h":22,"pal":["#7c7cb9","#ffffff","#f4f4f8","#c7c7de","#da7a06","#fef8f1","#fbe3c6","#f8d0a0","#526f9a","#283040","#fdfdfe","#e1e5ec","#f7af5a","#f8a0a0","#99aac3","#3a2a1e","#7e7eaf","#480c0c","#e04040","#f0f0f4","#c0c8d8","#c5c5d8","#000000","#5b61a7","#4a4f8b","#212444","#51516e","#3d3d54","#a9abc9","#8a5a32","#5e3a1e","#2a2a33","#4a4a58","#8a8a9c","#b07a4a"],"rows":[".........000000.........","........01111110........",".......0122222210.......","......012222222210......",".......0222222230.......",".......0333333330.vv....",".........456664..vwwv...","........45777764.vxwv...",".......4579779764vwwv...",".......47d9779d74.vv....",".......47ffffff74.tu....","........477yy774..tu....","......g11iiiiii1g4774...",".....gjjjjjjjjjj14774...",".....gjjjjkjjkjjsgtu....",".....gjjsjjjjjjgg.......",".....gjjsjkjjkjg........",".....477sllllllg........","......44mnommnom........","........mppmmppm........",".......mqrrmmqrrm.......","........................"],"front":[[5,17,8,18],[9,17,15,17]]},"kit":{"w":24,"h":22,"pal":["#000000","#554e93","#433e75","#450b0b","#34305a","#e03c3c","#18162d","#fef8f1","#283040","#fbe3c6","#f7af5a","#453e77","#24203e","#342e59","#5677a0","#08070f","#d8e0ea","#3e356a","#2c264b"],"rows":["........................","..........0000..........","........00122200........",".......3124444223333....","......355555555555553...","......044646646460353...","......046789989460.3....","......046a8aa8a460......","......066bcddcd460......",".......06cccccf60.......",".......06ffffff60.......","........00122200........",".......0222222220.......","......044444444420......","......044444444460......",".....da9055555509ad.....","....dgaa04444440aagd....","...dgegd04466440dgegd...","....dgd.04600460.dgd....",".....d..06600660..d.....",".......0hii00hii0.......","........................"],"front":[[0,17,23,17]]},"yuki":{"w":24,"h":22,"pal":["#4d6aa3","#ffffff","#4f81e5","#97a8c9","#f0f4fc","#b3c8f2","#ceeaf9","#a4d8f4","#283040","#80c8f0","#3caeed","#f8f8f8","#7a2838"],"rows":[".......0........0.......","......010222222010......","......032111111230......","......221444444122......",".....21144555544112.....",".....24445677754452.....","....2144568998754412....","....2445698998974452....","....2445a999999a4452....","....24441abccba14452....","....254441aaaa144452....","...222544411114445222...","..24114444444444441142..","..24444444444444444442..","..24445444444444454442..","..24445444444444454442..","..25555444444444455552..","...222554444444455222...","......224445544522......",".....21144522444112.....",".....25555522555552.....","........................"],"front":[[6,17,17,17]]},"volt":{"w":24,"h":22,"pal":["#929292","#806400","#f8f8f8","#fbe594","#f9da67","#f8d040","#edba04","#1c2434","#58f0ff","#000000","#57657f","#454f64","#334455","#343c4c","#c3cbd4","#161a23","#90a0b0","#a8b4c1","#627c96","#414a60","#2f3544"],"rows":["...........99...........","...........00...........",".........112211.........","........13422441........",".......1355225541.......",".......1555225561.......","......135777777541......","......167888877761......",".......9777777779.......",".......1677777761.......","........16655661........","........99956999........",".......9abb55bbb9c......","......9addd55dddbec.....","......9dddd55ddfeghc....",".....9eh9dd55ddfigic....",".....9hg9dd55dddbic.....","......99fdd55ddfec......",".......c9df99df9c.......","........9ff99ff9........",".......9jkk99jkk9.......","........................"],"front":[[0,17,23,17]],"blink":[[9,7],[10,7],[11,7],[12,7]]},"hex":{"w":24,"h":22,"pal":["#240f42","#a883db","#8e60d1","#7840c8","#562799","#599300","#685204","#c0ff60","#f8d040","#f8f8f8","#462915","#000000","#126627","#9ee8b1","#79e093","#fef8f1","#fbe3c6","#27c14e","#f8d0a0","#283040","#f7af5a","#58d878","#f8a0a0","#130721","#9462d4","#7c3eca","#6830b0","#461e7b","#da7a06","#7031ce","#5c28a9","#4a2088","#2a1050"],"rows":["...........000..........","..........01220....b....",".........013340...b5b...","........61333326.b575b..",".....000888888880b797b..","....01224444444424bab...",".....0cdefgggggdecbab...","......chfijiijighcbab...","......chiijiijikhcbab...","......chkiiiiiikhcbab...","......clemiiiimehcbab...","......clhnkkkknhhcbab...","......choppppppphcbab...","......noqqq88qqqpnbbb...","......nqqqqqqqqqqqgfb...",".....nfgnqqqqqqqrrigb...",".....nginqqqqqqqrnbbb...","......nnrrrrrrrrrnbab...",".......btuuuuuuub.bbb...",".......bvvvwwvvwb.......",".......bwwwbbwwwb.......","........................"],"front":[[0,17,23,17]]},"luna":{"w":24,"h":22,"pal":["#2c3766","#ffffff","#eceef8","#283868","#b6bee7","#90d0ff","#f8f8f8","#4d6494","#f6f7f9","#d9dee8","#c0c8d8","#90a0c0","#f89030","#333c4d","#c1c5ce","#a7adba","#8f9bd4"],"rows":["........................","..........0000..........","........00111100........",".......0111221110.......","......012222222210......","......022233332240......",".....01225533332410.....",".....01235333333410.....",".....01233333333410.....","......022333335240......","......042233332240......","......004422224400......",".....04ggg2222ggg40.....","....024g11122111g420....","....024g22cccc22g420....","....0ba022cccc220ab0....","....0bb0222222220bb0....",".....00.42244224.00.....","........02400240........","........d440044d........",".......deffddeffd.......","........................"],"front":[[4,15,7,17],[16,15,19,17],[8,17,15,17]]},"ragnar":{"w":24,"h":22,"pal":["#d09e20","#ffffff","#f7efda","#425773","#e7c87a","#dce1e7","#c0c9d4","#a8b4c4","#798fab","#526f9a","#da7a06","#fef8f1","#fbe3c6","#fdfdfe","#e1e5ec","#f7af5a","#283040","#c8d0dc","#99aac3","#5b2b06","#f1b07e","#ec9755","#e88030","#c05d11","#000000","#bb723d","#462915","#b28357","#966c45","#7a5838","#4b351f","#8ea5c1","#708db1","#5878a0","#3b5575","#93724e","#755b3e","#2d2216","#73533c","#553d2c"],"rows":[".....00........00.......","....0120.3333.0120......","....040.356663.040......","....04035777763040......","....04257777776140......",".....042877778140..88...","......abc8888bca..88i8..","......affgccgffa.8h8ie8.","......aklffffkla.8i8id8.","......nmmllllmnn.oq8id8.","......nmmmmmmmnn.oq8ie8.",".....BBnmmmmmnnBBoq8i8..","....Brrsmmmmmnrrroq88...","....Brtummmmnrutakca....","....Bsuvnmmmnvwuakka....","....ackxwnnnvxy..aao....","....akkxxwwwxxy..oqo....",".....aayyyyyyyy..oqo....",".......BzABBzAB...o.....",".......BBBBBBBB.........","......BCDDBBCDDB........","........................"],"front":[[4,15,6,17],[16,5,22,18],[7,17,14,17]]},"vex":{"w":24,"h":22,"pal":["#000000","#4f356a","#38264b","#241830","#9453d6","#ffffff","#1e0208","#f0e8f8","#e84765","#ccafe9","#830d24","#e81838","#e31e43","#c01838","#9d8c8c","#f8f8f8","#543d7a","#2c2040","#3f2e5b","#0b0811","#f0f0f0","#cecaca","#634889","#4d386b","#181022","#493162","#322243"],"rows":["........................","..........0000..........",".........012220.........","........01333320........","........00333300........","........45033054........",".....6.4575005754.6.....","....6864777557794686....","....6a6677b77b7966a6....",".....68c977777798c6.....",".....6da497bb796da6.....",".....6aa0e9ff9e0da6.....",".....0gag55bb55gag0.....",".....0hijkkbbklhij0.....",".....0hhjkkkkklhhj0.....","....00570kkkkkl07500....","....00790kkkkkl09700....","....0h00jllllllj00j0....","....gjji0mn00mn0gjji....","....00000oo00oo00000....",".......0pqq00pqq0.......","........................"],"front":[[0,17,23,17]],"blink":[[10,8],[13,8]]},"zorp":{"w":24,"h":22,"pal":["#950773","#f870d8","#2a7811","#baeea9","#9be782","#80e060","#50d524","#141018","#f8f8f8","#251030","#b383cc","#9f62bf","#9044bf","#77369e","#8c48b0","#653081","#602c80","#39184d","#000000","#007f8b","#788297","#626c7f","#58f0ff","#2f3542"],"rows":[".......0........0.......","......012......210......",".......2322222232.......",".......2234444422.......","......234555555442......",".....23555555555542.....",".....25555555555562.....",".....25777755777762.....",".....25587755778562.....",".....25555755755562.....",".....26555555555562.....","......266557755662......",".......2266666622.......",".....hhhabbcdabbhhh.....","....haeaeefgfeeebebiiij.","....haeaeefgfeefbebiklm.","....2352eefgfeefh2352nn.","....2552ffffffff.2552...",".....22.hcdhhcdh..22....","........hgdhhgdh........",".......hcddhhdddh.......","........................"],"front":[[4,16,7,18],[17,14,22,18],[8,17,15,17]],"blink":[[8,8],[15,8]]},"ember":{"w":24,"h":22,"pal":["#530f05","#f08676","#592c03","#f89030","#e84028","#f8e068","#ec614d","#b9250f","#fef8f1","#fbe3c6","#283040","#f8d0a0","#f7af5a","#be0e0e","#f8a0a0","#370c0a","#dd7772","#d4544d","#f8d040","#c83830","#92251f","#da7a06","#000000","#cf3131","#ab2828","#8a2020","#521111"],"rows":["..........0..0..........",".........010012.........",".........030043200......","......0001566450160.....",".....01604444446432.....",".....04364444444470.....",".....07477477477470.....","......0789a99a9970......","......07bbabbabc70......","......07cbbbbbbc70......",".......0debbbbed0..0....","........ffcbbcff..212...",".......fghhiihhhf.3332..","......fgjjjiijjjhf3532..","......fjjjjiijjjk98f32..",".....f89fjjiijjjkb9f2...",".....f9bfjjiijjjkff.....","......ffkkkiikkkkf......",".......mnooppooom.......",".......mpppqqppqm.......",".......mqqqmmqqqm.......","........................"],"front":[[0,17,23,17]]}};
 const BUILD = 'pwa';
 // ===== Rift Squad: game data =====
+// every hero can drop from chests from the very first one, whatever your trophies (rarity only changes how often)
+const HEROES_FROM_START = true;
+const rarityArena = r => HEROES_FROM_START ? 0 : RARITIES[r].arena;
 const RARITIES = {
   common:    { name: 'Common',    color: '#aab3c0', order: 0, shardCoin: 20,  weight: 1.0,  arena: 0 },
   rare:      { name: 'Rare',      color: '#4fa3ff', order: 1, shardCoin: 240,  weight: 0.8,  arena: 1 },
@@ -1009,8 +1014,21 @@ const HERO_ROAD = [null,
 const HERO_MAX = 10;
 // wild trophies: a rare chest drop you can put on any hero you like
 const WILD_CHANCE = { hero: 0, mega: 0.4, resource: 0 }; // Hero Chests only ever give one hero
-const AB_KIND = { charge: 'Charge', start: 'Round start', passive: 'Passive' };
+const AB_KIND = { charge: 'Charge', start: 'Round start', passive: 'Passive', tap: 'Captain tap' };
 const ABILITIES = {
+  // ----- captain tap powers: they go off together when you tap the captain button (cmd = a team power, via = the same effect as that ability) -----
+  c_wall:      { name: 'Shield Wall',     icon: 'i_shield',  kind: 'tap', cmd: 'wall',      desc: 'Every friend gets a 2 shield.' },
+  c_broadside: { name: 'Broadside',       icon: 'i_cannon',  kind: 'tap', cmd: 'broadside', desc: 'Cannonballs hit the 3 closest enemies for 2.' },
+  c_bedrock:   { name: 'Bedrock',         icon: 'i_stone',   kind: 'tap', cmd: 'bedrock',   desc: 'Your team takes 1 less damage for 3 seconds.' },
+  c_undying:   { name: 'Undying',         icon: 'i_cross',   kind: 'tap', cmd: 'undying',   desc: 'The last friend who fell gets back up with a third of its health.' },
+  c_plating:   { name: 'Titan Plating',   icon: 'i_heart',   kind: 'tap', cmd: 'plating',   desc: 'Heals every friend 3.' },
+  c_haste:     { name: 'Haste',           icon: 'i_clock',   kind: 'tap', cmd: 'haste',     desc: 'Every friend attacks twice as fast for 3 seconds, and their abilities charge up right away.' },
+  t_taunt:     { name: 'Taunt',           icon: 'i_taunt',   kind: 'tap', via: 'taunt',     desc: 'Every enemy on the board must attack him for 3 seconds.' },
+  t_hook:      { name: 'Grappling Hook',  icon: 'i_hook',    kind: 'tap', via: 'hook',      desc: 'Pulls the farthest enemy in her lane next to her.' },
+  t_quake:     { name: 'Quake',           icon: 'i_quake',   kind: 'tap', via: 'quake',     desc: 'Stuns every enemy next to him for 2 seconds.' },
+  t_sandstorm: { name: 'Sandstorm',       icon: 'i_whirl',   kind: 'tap', via: 'sandstorm', desc: 'Enemies within 2 tiles take 2 and are slowed for 3 seconds.' },
+  t_missiles:  { name: 'Missile Barrage', icon: 'i_missile', kind: 'tap', via: 'missiles',  desc: '2 damage to the 3 closest enemies.' },
+  t_slowtime:  { name: 'Slow Time',       icon: 'i_clock',   kind: 'tap', via: 'slowtime',  desc: 'All enemies move and attack at half speed for 4 seconds.' },
   // Sir Bruno
   bash:      { name: 'Shield Bash',     icon: 'i_hit',      kind: 'charge', cd: 6, desc: '+1 damage and knocks the enemy back a tile.' },
   rally:     { name: 'Rally',           icon: 'i_shield',   kind: 'start',  desc: 'Friends next to him get a 2 shield.' },
@@ -1026,13 +1044,13 @@ const ABILITIES = {
   // Mumbo
   wrap:      { name: 'Wrap',            icon: 'i_wrap',     kind: 'charge', cd: 7, desc: 'Bandages an enemy up to 2 tiles away: stunned for 2 seconds.' },
   curse:     { name: 'Curse',           icon: 'i_skull',    kind: 'start',  desc: 'The closest enemy takes +1 from every hit for 5 seconds.' },
-  sandstorm: { name: 'Sandstorm',       icon: 'i_whirl',    kind: 'charge', cd: 8, desc: 'Enemies within 2 tiles take 1 and are slowed for 3 seconds.' },
+  sandstorm: { name: 'Sandstorm',       icon: 'i_whirl',    kind: 'charge', cd: 8, desc: 'Enemies within 2 tiles take 2 and are slowed for 3 seconds.' },
   // Titan Rex
   chomp3:    { name: 'Chomp Combo',     icon: 'i_teeth',    kind: 'charge', cd: 6, desc: 'Bites his target 3 times quickly.' },
   overdrive: { name: 'Overdrive',       icon: 'i_ff',       kind: 'passive', desc: 'Below half health, attacks twice as fast.' },
   missiles:  { name: 'Missile Barrage', icon: 'i_missile',  kind: 'start',  desc: '2 damage to the 3 closest enemies.' },
   // Chrono
-  mend:      { name: 'Mend',            icon: 'i_cross',    kind: 'charge', cd: 6, desc: 'Heals every friend for 1.' },
+  mend:      { name: 'Mend',            icon: 'i_cross',    kind: 'charge', cd: 4, desc: 'Heals every friend for 1.' },
   haste:     { name: 'Haste',           icon: 'i_ff',       kind: 'charge', cd: 8, desc: 'Friends within 2 tiles attack twice as fast for 3 seconds.' },
   slowtime:  { name: 'Slow Time',       icon: 'i_clock',    kind: 'start',  desc: 'All enemies move and attack at half speed for 4 seconds.' },
   // Zip-9
@@ -1093,8 +1111,9 @@ const ABILITIES = {
   firewall:  { name: 'Fire Wall',       icon: 'i_firewall', kind: 'start',  desc: 'Sets 3 tiles 2 ahead of her on fire for 6 seconds: 1 damage a second to enemies in them.' },
 };
 const HERO_ABILITIES = {
-  bruno: ['bash', 'rally', 'taunt'], marla: ['cannon', 'plunder', 'hook'], rocco: ['boulder', 'stoneskin', 'quake'],
-  mumbo: ['wrap', 'curse', 'sandstorm'], rex: ['chomp3', 'overdrive', 'missiles'], chrono: ['mend', 'haste', 'slowtime'],
+  // captains: 2 tap powers (fired together by the captain button) + 1 that works on its own all round
+  bruno: ['c_wall', 't_taunt', 'rally'], marla: ['c_broadside', 't_hook', 'plunder'], rocco: ['c_bedrock', 't_quake', 'stoneskin'],
+  mumbo: ['c_undying', 't_sandstorm', 'curse'], rex: ['c_plating', 't_missiles', 'overdrive'], chrono: ['c_haste', 't_slowtime', 'mend'],
   zip: ['laser', 'overclock', 'mine'], nova: ['heal', 'bubble', 'drone'], gus: ['poison', 'scrap', 'backstab'],
   dusty: ['quickdraw', 'bomb', 'lasso'], bao: ['snack', 'pepper', 'feast'], kit: ['dash', 'shuriken', 'smoke'],
   yuki: ['freeze', 'snowfort', 'avalanche'], volt: ['turbo', 'nitro', 'chain'], hex: ['frog', 'drain', 'cauldron'],
@@ -1130,33 +1149,27 @@ const WORLDS = {
   cosmic:   { name: 'Cosmic',   color: '#8fd3ff' },
 };
 
-// cap = Captain power (Captains only)
+// captain: true = can lead a squad; a captain's tap powers (kind 'tap' in ABILITIES) go off together from the captain button
 const HEROES = [
-  { id: 'bruno',  captain: true, name: 'Sir Bruno',     world: 'kingdom',  origin: 'Knight',           rarity: 'common',    role: 'tank',    color: '#3a6fd8', hp: 15, dmg: 1, as: 1.2, cost: 3, rng: 1, look: 'slash', lc: '#ffffff',
-    cap: { name: 'Shield Wall', desc: 'Tap: every friend gets a 2 shield.', cmd: 'wall' } },
-  { id: 'marla',  captain: true, name: 'Captain Marla', world: 'rogues',   origin: 'Pirate',           rarity: 'common',    role: 'fighter', color: '#c0392b', hp: 10, dmg: 2, as: 1.1, cost: 2, rng: 1, look: 'slash2', lc: '#ffe9a8',
-    cap: { name: 'Broadside', desc: 'Tap: cannonballs hit the 3 closest enemies for 2.', cmd: 'broadside' } },
-  { id: 'rocco',  captain: true, name: 'Rocco',         world: 'wild',     origin: 'Living Mountain',  rarity: 'common',    role: 'tank',    color: '#9a8f86', hp: 16, dmg: 2, as: 1.8, cost: 3, rng: 1, look: 'smash', lc: '#c8b8a8',
-    cap: { name: 'Bedrock', desc: 'Tap: for 3 seconds your team takes 1 less damage.', cmd: 'bedrock' } },
-  { id: 'mumbo',  captain: true, name: 'Mumbo',         world: 'spooky',   origin: 'Mummy King',       rarity: 'epic',      role: 'tank',    color: '#e8dcc0', hp: 14, dmg: 1, as: 1.3, cost: 3, rng: 2, look: 'whip', lc: '#ece0c4',
-    cap: { name: 'Undying', desc: 'Tap: the last friend who fell gets back up with a third of its health.', cmd: 'undying' } },
-  { id: 'rex',    captain: true, name: 'Titan Rex',     world: 'machines', origin: 'Dino Mech',        rarity: 'legendary', role: 'tank',    color: '#4caf50', hp: 16, dmg: 2, as: 1.6, cost: 4, rng: 1, look: 'chomp', lc: '#ffffff',
-    cap: { name: 'Titan Plating', desc: 'Tap: heal every friend 3.', cmd: 'plating' } },
-  { id: 'chrono', captain: true, name: 'Chrono',        world: 'cosmic',   origin: 'Time Wizard',      rarity: 'legendary', role: 'healer',  color: '#3b5bdb', hp: 8, dmg: 1, as: 1.2, cost: 2, rng: 3, look: 'orb', lc: '#7fb2ff',
-    cap: { name: 'Haste', desc: 'Tap: every friend\'s ability charges up right away, then charges twice as fast for 5 seconds.', cmd: 'haste' } },
+  { id: 'bruno',  captain: true, name: 'Sir Bruno',     world: 'kingdom',  origin: 'Knight',           rarity: 'common',    role: 'tank',    color: '#3a6fd8', hp: 16, dmg: 1, as: 1.2, cost: 3, rng: 1, look: 'slash', lc: '#ffffff' },
+  { id: 'marla',  captain: true, name: 'Captain Marla', world: 'rogues',   origin: 'Pirate',           rarity: 'common',    role: 'fighter', color: '#c0392b', hp: 9, dmg: 2, as: 1.1, cost: 2, rng: 1, look: 'slash2', lc: '#ffe9a8' },
+  { id: 'rocco',  captain: true, name: 'Rocco',         world: 'wild',     origin: 'Living Mountain',  rarity: 'common',    role: 'tank',    color: '#9a8f86', hp: 15, dmg: 2, as: 1.8, cost: 3, rng: 1, look: 'smash', lc: '#c8b8a8' },
+  { id: 'mumbo',  captain: true, name: 'Mumbo',         world: 'spooky',   origin: 'Mummy King',       rarity: 'epic',      role: 'tank',    color: '#e8dcc0', hp: 14, dmg: 1, as: 1.3, cost: 3, rng: 2, look: 'whip', lc: '#ece0c4' },
+  { id: 'rex',    captain: true, name: 'Titan Rex',     world: 'machines', origin: 'Dino Mech',        rarity: 'legendary', role: 'tank',    color: '#4caf50', hp: 19, dmg: 2, as: 1.6, cost: 4, rng: 1, look: 'chomp', lc: '#ffffff' },
+  { id: 'chrono', captain: true, name: 'Chrono',        world: 'cosmic',   origin: 'Time Wizard',      rarity: 'legendary', role: 'healer',  color: '#3b5bdb', hp: 8, dmg: 1, as: 1.2, cost: 2, rng: 3, look: 'orb', lc: '#7fb2ff' },
   { id: 'zip',    name: 'Zip-9',        world: 'machines', origin: 'Robot',          rarity: 'common',    role: 'ranged',  color: '#4ff0ff', hp: 4, dmg: 1, as: 1.0, cost: 1, rng: 3, look: 'bolt', lc: '#4ff0ff' },
-  { id: 'nova',   name: 'Nova',         world: 'cosmic',   origin: 'Space Medic',    rarity: 'common',    role: 'healer',  color: '#ff7ab8', hp: 5, dmg: 1, as: 1.1, cost: 1, rng: 2, look: 'orb', lc: '#ff8ac8' },
+  { id: 'nova',   name: 'Nova',         world: 'cosmic',   origin: 'Space Medic',    rarity: 'common',    role: 'healer',  color: '#ff7ab8', hp: 4, dmg: 1, as: 1.1, cost: 1, rng: 2, look: 'orb', lc: '#ff8ac8' },
   { id: 'gus',    name: 'Gus',          world: 'wild',     origin: 'Goblin',         rarity: 'common',    role: 'fighter', color: '#6cc24a', hp: 6, dmg: 1, as: 0.7, tg: 'back', cost: 1, rng: 1, look: 'stab', lc: '#e8eef5' },
   { id: 'dusty',  name: 'Dusty',        world: 'rogues',   origin: 'Cowboy',         rarity: 'common',    role: 'ranged',  color: '#c98a3a', hp: 4, dmg: 2, as: 1.6, tg: 'weak', cost: 2, rng: 4, look: 'bullet', lc: '#ffd23f' },
-  { id: 'bao',    name: 'Chef Bao',     world: 'kingdom',  origin: 'Royal Chef',     rarity: 'common',    role: 'healer',  color: '#ff9aa8', hp: 6, dmg: 1, as: 1.3, cost: 2, rng: 2, look: 'lob', lc: '#fff3d6' },
+  { id: 'bao',    name: 'Chef Bao',     world: 'kingdom',  origin: 'Royal Chef',     rarity: 'common',    role: 'healer',  color: '#ff9aa8', hp: 7, dmg: 1, as: 1.3, cost: 2, rng: 2, look: 'lob', lc: '#fff3d6' },
   { id: 'kit',    name: 'Kit',          world: 'rogues',   origin: 'Ninja',          rarity: 'rare',      role: 'fighter', color: '#e03c3c', hp: 5, dmg: 1, as: 0.6, tg: 'back', cost: 1, rng: 1, look: 'slash2', lc: '#ffffff' },
   { id: 'yuki',   name: 'Yuki',         world: 'wild',     origin: 'Yeti',           rarity: 'rare',      role: 'tank',    color: '#7cc8f2', hp: 13, dmg: 1, as: 1.4, cost: 2, rng: 1, look: 'punch', lc: '#bfe8ff' },
   { id: 'volt',   name: 'Volt',         world: 'machines', origin: 'Mech Racer',     rarity: 'rare',      role: 'fighter', color: '#ffd23f', hp: 7, dmg: 1, as: 0.8, cost: 1, rng: 1, look: 'punch', lc: '#ffe94f' },
-  { id: 'hex',    name: 'Hex',          world: 'spooky',   origin: 'Witch',          rarity: 'epic',      role: 'ranged',  color: '#7b3fd1', hp: 4, dmg: 1, as: 1.2, tg: 'weak', cost: 2, rng: 3, look: 'hex', lc: '#c07bff' },
+  { id: 'hex',    name: 'Hex',          world: 'spooky',   origin: 'Witch',          rarity: 'epic',      role: 'ranged',  color: '#7b3fd1', hp: 5, dmg: 1, as: 1.2, tg: 'weak', cost: 2, rng: 3, look: 'hex', lc: '#c07bff' },
   { id: 'luna',   name: 'Luna',         world: 'cosmic',   origin: 'Astronaut',      rarity: 'epic',      role: 'ranged',  color: '#8fd3ff', hp: 5, dmg: 1, as: 1.1, cost: 2, rng: 3, look: 'star', lc: '#fff3a8' },
   { id: 'ragnar', name: 'Ragnar',       world: 'kingdom',  origin: 'Viking',         rarity: 'epic',      role: 'fighter', color: '#e07b2a', hp: 9, dmg: 3, as: 1.9, tg: 'big', cost: 3, rng: 1, look: 'chop', lc: '#ffffff' },
   { id: 'vex',    name: 'Countess Vex', world: 'spooky',   origin: 'Vampire',        rarity: 'mythic',    role: 'fighter', color: '#e0193a', hp: 7, dmg: 2, as: 1.0, tg: 'back', cost: 2, rng: 1, look: 'claw', lc: '#ff3b5c' },
-  { id: 'zorp',   name: 'Zorp',         world: 'cosmic',   origin: 'Alien',          rarity: 'mythic',    role: 'ranged',  color: '#7ee05a', hp: 4, dmg: 1, as: 1.0, tg: 'weak', cost: 2, rng: 3, look: 'zap', lc: '#7dff6b' },
+  { id: 'zorp',   name: 'Zorp',         world: 'cosmic',   origin: 'Alien',          rarity: 'mythic',    role: 'ranged',  color: '#7ee05a', hp: 5, dmg: 1, as: 1.0, tg: 'weak', cost: 2, rng: 3, look: 'zap', lc: '#7dff6b' },
   { id: 'ember',  name: 'Ember',        world: 'kingdom',  origin: 'Fire Mage',      rarity: 'mythic',    role: 'ranged',  color: '#ff8a2a', hp: 4, dmg: 2, as: 1.5, cost: 3, rng: 4, look: 'fireball', lc: '#ff8a2a' },
 ];
 const HERO = {}; HEROES.forEach(h => HERO[h.id] = h);
@@ -1485,7 +1498,7 @@ function newRound(opts) {
   }
   if (s.grid) for (const u of s.units) u.moveCd = moveTime(s, u, false) * GRID_SLOW; // everyone waits one step before moving
   // captain buttons: both sides fire on their own (AI timing) unless the UI hands side 0 to the player
-  s.cmd = [0, 1].map(side => { const c = HERO[opts.sides[side].captain] && HERO[opts.sides[side].captain].cap; return { id: c && c.cmd || null, used: false }; });
+  s.cmd = [0, 1].map(side => { const cu = s.units.find(u => u.side === side && u.cap && !u.boss), taps = cu ? capTaps(cu) : []; return { id: taps[0] || null, taps, used: false }; });
   s.cmdReq = [false, false]; s.cmdAuto = [true, true]; s.lastFell = [null, null];
   return s;
 }
@@ -1806,7 +1819,7 @@ function castAbility0(s, u, ev, ab) {
     case 'wrap': case 'freeze': { if (d > Math.max(2, u.rng)) return false; cast(); shot(t, ab === 'wrap' ? 'whip' : 'ice', ab === 'wrap' ? '#ece0c4' : '#bfe8ff', 0.1);
       stun(s, t, 2, ev, ab === 'wrap' ? 'wrap' : 'freeze'); cap(ev, u, `${ab === 'wrap' ? 'wrapped' : 'froze'} ${nm(t)} for 2s`); return true; }
     case 'sandstorm': { const list = around(s, u, u.x, u.y, 2); if (!list.length) return false; cast(); pushEv(ev, { t: 'ringfx', uid: u.uid, r: 2, color: '#e0c98a' });
-      list.forEach(e => { zap(s, u, e, 1, ev); e.st.slowT = s.t + 3; pushEv(ev, { t: 'status', uid: e.uid, kind: 'slow' }); }); cap(ev, u, `slowed ${plural(list.length, 'enemy')}`); return true; }
+      list.forEach(e => { zap(s, u, e, 2, ev); e.st.slowT = s.t + 3; pushEv(ev, { t: 'status', uid: e.uid, kind: 'slow' }); }); cap(ev, u, `slowed ${plural(list.length, 'enemy')}`); return true; }
     case 'chomp3': { if (d > 1) return false; cast(); for (let i = 0; i < 3; i++) later(s, i * 0.18, ev2 => { if (u.alive && t.alive) { pushEv(ev2, { t: 'atk', uid: u.uid, tuid: t.uid, look: 'chomp', color: '#ffffff', d: 0.05 }); hit(s, u, t, 0, ev2, 'abil'); } });
       cap(ev, u, `chomped ${nm(t)} 3 times`); return true; }
     case 'mend': { const fr = friendsOf(s, u); if (!fr.some(a => a.hp < a.maxHp)) return false; cast(); pushEv(ev, { t: 'ringfx', uid: u.uid, r: 9, color: '#5fd068' }); fr.forEach(a => heal(s, a, 1, ev)); cap(ev, u, 'healed every friend for 1'); return true; }
@@ -2132,7 +2145,7 @@ function simulateMatch(deck0, deck1, d0, d1, ctx, seed) {
 if (typeof module !== 'undefined') module.exports = { newRound, step, simulateRound, simulateMatch, aiLineup, roleFormation, estimateLineup, activeSynergies, heroStats, eventBoard, startAbility, castAbility };
 
 // ---------- captain buttons ----------
-const CAP_CMDS = {
+const CAP_CMDS = { // legacy names (old saves / events); the button now reads ABILITIES of the captain's tap powers
   wall:      { name: 'Shield Wall',   icon: 'i_shield' },
   broadside: { name: 'Broadside',     icon: 'i_cannon' },
   bedrock:   { name: 'Bedrock',       icon: 'i_stone' },
@@ -2140,13 +2153,15 @@ const CAP_CMDS = {
   plating:   { name: 'Titan Plating', icon: 'i_heart' },
   haste:     { name: 'Haste',         icon: 'i_clock' },
 };
+// a captain's tap powers: they all go off together when the button is tapped
+function capTaps(u) { return (u.abs || []).filter(a => ABILITIES[a].kind === 'tap'); }
 function cmdCaptain(s, side) { return s.units.find(u => u.side === side && u.cap && !u.clone); }
-function cmdCan(s, side) {
-  const c = s.cmd[side];
-  if (c.id === 'undying') { const f = s.lastFell[side]; return !!(f && !f.alive); }
-  if (c.id === 'broadside') return s.units.some(u => u.side !== side && u.alive);
-  return true;
+function tapCan(s, side, a) {
+  const A = ABILITIES[a], foes = s.units.some(u => u.side !== side && u.alive);
+  if (A.cmd === 'undying') { const f = s.lastFell[side]; return !!(f && !f.alive); }
+  return foes;
 }
+function cmdCan(s, side) { return s.cmd[side].taps.some(a => tapCan(s, side, a)); }
 // what the button shows: none | wait (filling, p 0..1) | ready | idle (nothing to do yet) | used | down (captain fell)
 function cmdState(s, side) {
   const c = s.cmd && s.cmd[side]; if (!c || !c.id) return { st: 'none' };
@@ -2159,15 +2174,20 @@ function cmdState(s, side) {
 function cmdWant(s, side) {
   const fr = s.units.filter(u => u.side === side && u.alive && !u.clone), fo = s.units.filter(u => u.side !== side && u.alive && !u.clone);
   const hurt = fr.reduce((a, u) => a + (u.maxHp - u.hp), 0);
-  switch (s.cmd[side].id) {
+  const cu = cmdCaptain(s, side), near = r => cu ? fo.filter(u => cheb(cu.x, cu.y, u.x, u.y) <= r).length : 0;
+  const want = a => { switch (ABILITIES[a].cmd || ABILITIES[a].via) {
     case 'wall': return s.t >= 4 || hurt >= 4;
     case 'broadside': return fo.length >= 3 || s.t >= 8;
     case 'bedrock': return s.t >= 4.5;
     case 'undying': return true;
     case 'plating': return hurt >= Math.max(4, fr.length * 2) || s.t >= 12;
     case 'haste': return s.t >= 4;
-  }
-  return s.t >= 5;
+    case 'quake': return near(1) >= 2 || (near(1) >= 1 && s.t >= 8);
+    case 'sandstorm': return near(2) >= 2 || s.t >= 9;
+    case 'taunt': return cu && cu.hp >= cu.maxHp * 0.6 && s.t >= 4;
+    case 'missiles': case 'hook': case 'slowtime': return s.t >= 3.5;
+  } return s.t >= 5; };
+  return s.cmd[side].taps.some(a => tapCan(s, side, a) && want(a));
 }
 function cmdTick(s, ev) {
   if (!s.cmd) return;
@@ -2178,24 +2198,31 @@ function cmdTick(s, ev) {
   }
 }
 function cmdFire(s, side, cu, ev) {
-  const id = s.cmd[side].id, fr = s.units.filter(u => u.side === side && u.alive);
-  pushEv(ev, { t: 'cmd', side, id, uid: cu.uid });
+  const taps = s.cmd[side].taps.filter(a => tapCan(s, side, a));
+  pushEv(ev, { t: 'cmd', side, id: taps[0], ids: taps, uid: cu.uid });
+  for (const a of taps) { const A = ABILITIES[a];
+    if (A.cmd) withAb(a, () => cmdFireOne(s, side, cu, ev, A.cmd));
+    else if (A.via) withAb(a, () => ABILITIES[A.via].kind === 'start' ? startAbility0(s, cu, ev, A.via) : castAbility0(s, cu, ev, A.via));
+  }
+}
+function cmdFireOne(s, side, cu, ev, id) {
+  const fr = s.units.filter(u => u.side === side && u.alive);
   switch (id) {
-    case 'wall': fr.forEach(a => { a.st.shield = Math.max(a.st.shield, 2); a.st.shieldT = 999; pushEv(ev, { t: 'status', uid: a.uid, kind: 'shield' }); }); cap(ev, cu, 'Shield Wall: everyone gets a 2 shield'); break;
+    case 'wall': fr.forEach(a => { a.st.shield = Math.max(a.st.shield, 2); a.st.shieldT = 999; pushEv(ev, { t: 'status', uid: a.uid, kind: 'shield' }); }); cap(ev, cu, 'everyone gets a 2 shield'); break;
     case 'broadside': {
       const fo = s.units.filter(u => u.side !== side && u.alive).sort((a, b) => cheb(cu.x, cu.y, a.x, a.y) - cheb(cu.x, cu.y, b.x, b.y) || a.y - b.y).slice(0, 3);
       fo.forEach((t, k) => { pushEv(ev, { t: 'atk', uid: cu.uid, tuid: t.uid, ranged: true, look: 'cannon', color: '#3a3550', d: 0.2 + k * 0.08 }); later(s, 0.2 + k * 0.08, e2 => { if (t.alive) dealDamage(s, cu, t, 2, e2, 'abil'); }); });
-      cap(ev, cu, `Broadside: ${fo.length} cannonball${fo.length === 1 ? '' : 's'}`); break; }
-    case 'bedrock': fr.forEach(a => { a.st.guardT = s.t + 3; pushEv(ev, { t: 'status', uid: a.uid, kind: 'guard' }); }); cap(ev, cu, 'Bedrock: 1 less damage for 3 seconds'); break;
+      cap(ev, cu, `${fo.length} cannonball${fo.length === 1 ? '' : 's'}`); break; }
+    case 'bedrock': fr.forEach(a => { a.st.guardT = s.t + 3; pushEv(ev, { t: 'status', uid: a.uid, kind: 'guard' }); }); cap(ev, cu, '1 less damage for 3 seconds'); break;
     case 'undying': {
       const t = s.lastFell[side]; if (!t || t.alive) break;
       const spot = unitAt(s, t.x, t.y) ? nearestFree(s, t.x, t.y, side) : [t.x, t.y]; if (!spot) break;
       t.alive = true; t.hp = Math.ceil(t.maxHp / 3); t.pas.low = lowHp(t); t.x = t.fx = spot[0]; t.y = t.fy = spot[1]; t.mt0 = t.mt1 = s.t;
       t.st.stunT = 0; t.st.dotT = 0; t.tgt = null; t.nextAtk = s.t + 0.6; if (s.grid) t.moveCd = s.t + moveTime(s, t, false) * GRID_SLOW;
       s.stats[side].lost = Math.max(0, s.stats[side].lost - 1);
-      pushEv(ev, { t: 'status', uid: t.uid, kind: 'revive' }); cap(ev, cu, `Undying: ${HERO[t.hid].name} gets back up`); break; }
-    case 'plating': fr.forEach(a => heal(s, a, 3, ev)); cap(ev, cu, 'Titan Plating: heal everyone 3'); break;
-    case 'haste': fr.forEach(a => { if (a.chs && a.chs.length) { a.chs.forEach(c => c.charge = c.cd); syncCharge(a); a.st.chargeT = s.t + 5; pushEv(ev, { t: 'status', uid: a.uid, kind: 'haste' }); } }); cap(ev, cu, 'Haste: every ability is ready, then charges twice as fast'); break;
+      pushEv(ev, { t: 'status', uid: t.uid, kind: 'revive' }); cap(ev, cu, `${HERO[t.hid].name} gets back up`); break; }
+    case 'plating': fr.forEach(a => heal(s, a, 3, ev)); cap(ev, cu, 'heal everyone 3'); break;
+    case 'haste': fr.forEach(a => { a.st.hasteT = s.t + 3; if (a.chs && a.chs.length) { a.chs.forEach(c => c.charge = c.cd); syncCharge(a); } pushEv(ev, { t: 'status', uid: a.uid, kind: 'haste' }); }); cap(ev, cu, 'everyone attacks twice as fast, abilities ready'); break;
   }
 }
 
@@ -2348,7 +2375,7 @@ function useWild(s, hid) {
 
 function pickWeighted(rnd, items, wfn) { let tot = 0; for (const it of items) tot += wfn(it); let r = rnd() * tot; for (const it of items) { r -= wfn(it); if (r <= 0) return it; } return items[items.length - 1]; }
 // heroes a trophy can go to: anything your arena allows that still needs trophies (new heroes are a bit rarer)
-function trophyPool(s, arena) { return HEROES.filter(h => RARITIES[h.rarity].arena <= arena && trophiesNeeded(s, h.id) > 0).map(h => h.id); }
+function trophyPool(s, arena) { return HEROES.filter(h => rarityArena(h.rarity) <= arena && trophiesNeeded(s, h.id) > 0).map(h => h.id); }
 function trophyWeight(s, hid) { return RARITIES[HERO[hid].rarity].weight * (s.heroes[hid] ? 1 : 0.45) * (s.squad.includes(hid) ? 1.3 : 1); }
 function giveTrophies(s, out, n, arena, rnd, only) {
   const extra = {};
@@ -2558,7 +2585,7 @@ function ensureShop(s, now) {
     const rr = mulberry32(s.seed ^ hashStr('recruit' + wk));
     // recruits: non-common heroes that aren't about to unlock for free on the Trophy Road
     const roadAt = h => { const e = Object.entries(ROAD_HEROES).find(([, x]) => x === h); return e ? +e[0] : Infinity; };
-    const pool = HEROES.filter(h => RARITIES[h.rarity].arena <= a && heroTr(s, h.id) < 1 && h.rarity !== 'common' && roadAt(h.id) > s.best + 1500).map(h => h.id);
+    const pool = HEROES.filter(h => rarityArena(h.rarity) <= a && heroTr(s, h.id) < 1 && h.rarity !== 'common' && roadAt(h.id) > s.best + 1500).map(h => h.id);
     recruit = pool.length ? { hid: pool[Math.floor(rr() * pool.length)], bought: false } : null;
     if (recruit) recruit.price = RECRUIT_GEMS[HERO[recruit.hid].rarity];
   }
@@ -3984,7 +4011,7 @@ function homeHTML() {
     + (more > 0 ? `<button class="shelfc more" onclick="openShelf()"><b>+${more + 1}</b><span>more</span></button>` : Array.from({ length: Math.max(0, SH - S.shelf.length) }, () => '<div class="shelfc empty"></div>').join(''));
   return `<div class="home">
   <div class="panel tight"><div class="squad">${squad}</div>
-    <div class="capline">${icon('i_crown','ii')} <b>${esc(HERO[S.squad[0]].cap.name)}</b> button: ${esc(HERO[S.squad[0]].cap.desc.replace(/^Tap: /, ''))}</div>${syn.length ? `<div class="synrow" style="margin-top:4px">${syn.map(x => `<span class="chip2" style="border-color:${WORLDS[x.world].color}">${icon('w_' + x.world, 'ii')} <b style="color:${WORLDS[x.world].color}">${WORLDS[x.world].name} ×${x.n}</b></span>`).join('')}</div>` : ''}</div>
+    <div class="capline">${capLine(S.squad[0])}</div>${syn.length ? `<div class="synrow" style="margin-top:4px">${syn.map(x => `<span class="chip2" style="border-color:${WORLDS[x.world].color}">${icon('w_' + x.world, 'ii')} <b style="color:${WORLDS[x.world].color}">${WORLDS[x.world].name} ×${x.n}</b></span>`).join('')}</div>` : ''}</div>
   <div class="panel tight chestp"><button class="keyb" onclick="keyInfo()">${icon('i_key', 'ib')}<div><b>${S.keys}</b><small>${S.keys < KEY_MAX ? `<span data-until="${S.keyNext}"></span>` : 'full'}</small></div></button><div class="shelf">${shelf}</div></div>
   ${modeCardHTML()}
   <div class="playrow"><button class="btn gold big full battlebtn" onclick="playMode()">${modePlayLabel()}</button></div>
@@ -4066,7 +4093,7 @@ function chestSequence(type, getReward) {
     return `<div class="rc cur" style="--rc:${col};background:linear-gradient(180deg,${hexA(col, 0.45)},${hexA(col, 0.12)})">${icon(it.cur, 'ib')}<span>×${fmt(it.n)}</span></div>`;
   }
   function filler(d, rnd) {
-    if (d.kind === 'hero') { const pool = HEROES.filter(h => RARITIES[h.rarity].arena <= Math.max(1, arenaIndex(S.trophies) + 1)); const h = pickWeighted(rnd, pool, x => RARITIES[x.rarity].weight); return { kind: 'hero', hid: h.id }; }
+    if (d.kind === 'hero') { const pool = HEROES.filter(h => rarityArena(h.rarity) <= Math.max(1, arenaIndex(S.trophies) + 1)); const h = pickWeighted(rnd, pool, x => RARITIES[x.rarity].weight); return { kind: 'hero', hid: h.id }; }
     const k = rnd(); if (k < 0.55) return { kind: 'cur', cur: 'coin', n: Math.round(d.n * (0.4 + rnd() * 2.2) / 5) * 5 || 10 };
     if (k < 0.85) return { kind: 'cur', cur: 'gem', n: 1 + Math.floor(rnd() * 12) };
     return { kind: 'cur', cur: 'i_key', n: 1 + Math.floor(rnd() * 3) };
@@ -4187,7 +4214,6 @@ function heroInfo(hid, pick, opts) {
   const st = heroStats(hid), TG = TARGETING[heroTarget(hid)], lv = o ? o.tr : 0;
   // tiles: captain power (captains only), then the 3 abilities. Tap one to read it below.
   const tiles = [];
-  if (H.captain) tiles.push({ k: 'cap', ic: 'i_crown', name: H.cap.name, cls: 'cap' });
   HERO_ABILITIES[hid].forEach((ab, k) => { const s2 = abilityState(S, hid, k); tiles.push({ k, ic: ABILITIES[ab].icon, name: ABILITIES[ab].name, cls: o ? s2.state : 'locked', s2 }); });
   if (typeof pick === 'string' && pick[0] === 'L') { opts.page = 1; opts.at = +pick.slice(1); pick = null; }
   let selK = pick != null ? pick : o && o.eq >= 0 ? o.eq : 0;
@@ -4210,7 +4236,6 @@ function heroInfo(hid, pick, opts) {
   const detail = k => {
     if (k === 'cost') return `<div class="abd-h">${orbsHTML(heroCost(hid), 'in big')} <b>${heroCost(hid)} Rift Orb${heroCost(hid) > 1 ? 's' : ''}</b> <span class="tag sm">Cost</span></div><div class="abd-t">Each round you get Rift Orbs to spend on heroes for the board: ${SLOT_START} in round 1, then 1 more every round (and 1 extra after losing a round). Bigger heroes cost more orbs but are built much stronger.</div>`;
     if (k === 'tg') return `<div class="abd-h">${icon('i_bow', 'ii')} <b>Range ${st.rng}</b> <span class="tag sm">Attack</span></div><div class="abd-t">${rangeText(st.rng)} Every hero goes after the closest enemy.</div>`;
-    if (k === 'cap') return `<div class="abd-h">${icon('i_crown', 'ii')} <b style="color:var(--gold)">${esc(H.cap.name)}</b> <span class="tag sm">Captain button</span></div><div class="abd-t">${esc(H.cap.desc.replace(/^Tap: /, ''))}</div><div class="abd-b tiny mute">A button in every fight while ${esc(H.name)} is your Captain: ready ${CMD_READY} seconds in, once per round. If your Captain falls, it's gone for that round.</div>`;
     if (k === 'type') { const T = TYPES[heroType(hid)]; return `<div class="abd-h">${icon(T.icon, 'ii')} <b style="color:${T.color}">${T.name}</b> <span class="tag sm">Type</span></div><div class="abd-t">${typeLine(hid)}</div><div class="abd-b tiny mute">Fire > Nature > Spark > Water > Fire. Light and Shadow beat each other.</div>`; }
     const ab = HERO_ABILITIES[hid][k], A = ABILITIES[ab], s2 = abilityState(S, hid, k);
     const btn = !o ? `<span class="small mute">Unlock ${esc(H.name)} first</span>`
@@ -4218,11 +4243,12 @@ function heroInfo(hid, pick, opts) {
       : s2.state === 'unlocked' ? `<button class="btn sm" data-eq="${k}">Equip</button>`
       : s2.state === 'ready' ? `<button class="btn sm green ${s2.can ? '' : 'off'}" data-un="${k}">Unlock ${fmt(s2.cost)} ${icon('coin', 'ii')}</button>`
       : `<span class="small mute">${icon('lock', 'ii')} Reach level ${ABILITY_TROPHIES[k]}</span>`;
-    return `<div class="abd-h">${icon(A.icon, 'ii')} <b>${esc(A.name)}</b> <span class="tag sm">${AB_KIND[A.kind]}${A.cd ? ' · ' + A.cd + 's' : ''}</span></div><div class="abd-t">${esc(A.desc)}</div><div class="abd-b">${btn}</div>`;
+    const capNote = H.captain ? `<div class="abd-b tiny mute">${A.kind === 'tap' ? 'Fires when you tap the Captain button.' : 'Works on its own all round.'} Other powers: 1 Rift Orb each in a match.</div>` : '';
+    return `<div class="abd-h">${icon(A.icon, 'ii')} <b>${esc(A.name)}</b> <span class="tag sm">${AB_KIND[A.kind]}${A.cd ? ' · ' + A.cd + 's' : ''}</span></div><div class="abd-t">${esc(A.desc)}</div>${capNote}<div class="abd-b">${btn}</div>`;
   };
   let how = '';
   if (!o) { const road = Object.entries(ROAD_HEROES).find(([t, h]) => h === hid);
-    how = `<div class="hhow small">${road ? `Trophy Road at <b style="color:var(--gold)">${fmt(+road[0])}</b> ${icon('trophy', 'ii')} or ` : ''}Hero Chests from ${esc(ARENAS[R.arena].name)}</div>`; }
+    how = `<div class="hhow small">${road ? `Trophy Road at <b style="color:var(--gold)">${fmt(+road[0])}</b> ${icon('trophy', 'ii')} or ` : ''}${HEROES_FROM_START ? 'Hero Chests in any arena' : 'Hero Chests from ' + esc(ARENAS[R.arena].name)}</div>`; }
   const canWild = S.wild > 0 && lv < HERO_MAX;
   const m = modal(`<div class="hdots"><i class="${opts.page ? '' : 'on'}"></i><i class="${opts.page ? 'on' : ''}"></i></div><div class="hpager">
    <div class="hpage hinfo ${big ? 'big' : ''}" style="height:${PH}px">
@@ -4329,7 +4355,7 @@ function roadHTML() {
     const a = arenaIndex(st.t);
     if (!hereShown && S.best < st.t) { html += `<div id="road-here" class="road-here">${icon('trophy')} You · ${fmt(S.best)}</div>`; hereShown = true; }
     if (st.arenaStart > 0 || (a !== lastArena && st.arenaStart > 0)) {
-      const A = ARENAS[st.arenaStart], nr = HEROES.filter(h => RARITIES[h.rarity].arena === st.arenaStart).length;
+      const A = ARENAS[st.arenaStart], nr = HEROES_FROM_START ? 0 : HEROES.filter(h => RARITIES[h.rarity].arena === st.arenaStart).length;
       html += `<div class="road-arena" style="background:${A.bg};border-color:${A.floor[2]}"><span>Arena ${st.arenaStart + 1} · ${esc(A.name)}</span><span class="small">${nr ? nr + ' new heroes in chests' : ''}</span></div>`;
     }
     lastArena = a;
@@ -4425,14 +4451,14 @@ function helpHTML() {
   return `<div class="help">
   <p>${icon('i_swords','ib')}<span><b>Matches</b> are first to 3 round wins.</span></p>
   <p>${icon('i_flame','ib')}<span><b>Types</b>: Fire beats Nature, Nature beats Spark, Spark beats Water, Water beats Fire, and Light and Shadow beat each other. A basic attack on a type you beat does +1 damage.</span></p>
-  <p>${icon('i_crown','ib')}<span><b>Captain button</b>: a few seconds into each fight your Captain's button lights up. Tap it once per round at the right moment (Shield Wall, Haste and more).</span></p>
+  <p>${icon('i_crown','ib')}<span><b>Captain button</b>: a few seconds into each fight it lights up. Tap it once per round and every tap power your Captain has on goes off together.</span></p>
   <p>${icon('i_boot','ib')}<span><b>Speed</b>: how often a hero steps and attacks. A Fast hero (0.8s) moves and hits about three times as often as a Slow one (2.4s).</span></p>
   <p>${icon('i_crown','ib')}<span>Your <b>Captain</b> starts every round. Before rounds 1–3 you pick a hero to add.</span></p>
   <p>${icon('i_hand','ib')}<span><b>Drag</b> your heroes where you want them, then tap <b>Fight!</b> They battle on their own.</span></p>
   <p>${icon('i_laser','ib')}<span><b>Round-start abilities</b> go off before anyone moves, so guess where the enemy will stand.</span></p>
   <p>${icon('i_tnear','ib')}<span>Heroes step <b>one tile at a time</b>, never diagonally, and can't walk through anyone. They always go after the <b>closest</b> enemy.</span></p>
   <p>${icon('i_orb','ib')}<span><b>Rift Orbs:</b> every hero costs 1 to 4 orbs (the blue orbs on its card). You get ${SLOT_START} orbs in round 1 and 1 more every round, plus a gold one after losing a round. Your captain always fights; tap or drag heroes from the bench to spend the rest, and double-tap a hero on the board to send it back.</span></p>
-  <p>${icon('i_buff','ib')}<span><b>Abilities in a match:</b> each hero brings the ability you equipped for free. Tap a hero on the board to switch on its other unlocked abilities for 1 Rift Orb each, up to all 3. More heroes, or stronger ones: your call.</span></p>
+  <p>${icon('i_buff','ib')}<span><b>Powering up your Captain:</b> every hero brings the one ability you equipped. Your Captain can grow during a match: tap it on the board to switch on its other unlocked powers for 1 Rift Orb each. More heroes, or a stronger Captain: your call.</span></p>
   <p>${icon('i_bow','ib')}<span>Each hero has a <b>range</b> from 1 (the 8 tiles around it) to 4 tiles, diagonals included. Heroes still walk only up, down, left and right. Tap a hero to see the tiles it can hit.</span></p>
   ${WORLDS_ON ? `<p>${icon('i_globe','ib')}<span>Heroes from the <b>same world</b> are stronger together.</span></p>` : ''}
   <p>${icon('i_key','ib')}<span>Every win adds a chest to your shelf. Open chests with keys: you get a new key every 5 hours.</span></p>
@@ -4521,8 +4547,8 @@ function beginMatch(setup, saved) {
   if (saved) Object.assign(M, fresh, { bossHp: saved.bossHp != null ? saved.bossHp : null, fallen: saved.fallen || null, lastW: saved.lastW != null ? saved.lastW : null, sides: saved.sides, round: saved.round, score: saved.score, prev: saved.prev, agg: saved.agg, flawless: saved.flawless, rounds: saved.rounds, lineups: saved.lineups || null, heroes: saved.heroes || {}, clutch: saved.clutch || 0, down02: !!saved.down02, feats: saved.feats || {} });
   else { // which extra abilities each hero may switch on this match: yours = the ones you've unlocked, the rival's = its tier
     const all = h => HERO_ABILITIES[h.hid] || [];
-    setup.myDeck.forEach(h => { const o = S.heroes[h.hid]; h.ex = []; h.can = setup.tut ? [] : all(h).filter((a, k) => a !== h.ab && o && o.un && o.un[k]); });
-    setup.foeDeck.forEach(h => { h.ex = []; h.can = HERO[h.hid].boss ? [] : all(h).slice(0, setup.foeTier || 0).filter(a => a !== h.ab); });
+    setup.myDeck.forEach((h, i) => { const o = S.heroes[h.hid]; h.ex = []; h.can = setup.tut || i > 0 ? [] : all(h).filter((a, k) => a !== h.ab && o && o.un && o.un[k]); }); // only the Captain (deck[0]) powers up
+    setup.foeDeck.forEach((h, i) => { h.ex = []; h.can = HERO[h.hid].boss || i > 0 ? [] : all(h).slice(0, Math.max(1, setup.foeTier || 0)).filter(a => a !== h.ab); });
     Object.assign(M, fresh, { sides: [newMatchSide(setup.myDeck), newMatchSide(setup.foeDeck)] }); }
   M.style = setup.tut ? 'mix' : aiStyleFor(setup.seed >>> 2);
   M.variant = setup.variant; const eb = eventBoard(setup.event, M.variant); M.obs = eb.obs;
@@ -4679,7 +4705,7 @@ async function prepRound() {
   M.phase = 'setup'; rebuildPreview(); saveMatch(); hud(); panel(); tutHook('setup', r);
   if (r === 1 && !M.setup.tut) toast(M.setup.fixedFoe && !M.setup.boss ? `${icon('i_target', 'ii')} Puzzle: their exact spots are shown. Spend your <b>${M.caps[0]} Rift Orbs</b>`
     : M.setup.boss ? `${icon('i_skull', 'ii')} ${M.setup.run ? `The ${esc(HERO[M.setup.boss].name)} slams a 3x3 area marked in red.` : `The ${esc(HERO[M.setup.boss].name)}'s damage stays between rounds.`} Spend your <b>${M.caps[0]} Rift Orbs</b>` : `${icon('i_orb', 'ii')} Spend your <b>${M.caps[0]} Rift Orbs</b>: tap or drag heroes from the bench`);
-  if (!M.setup.tut && !S.seenAbShop && M.sides[0].board.some(h => (h.can || []).length)) { S.seenAbShop = true; persist(); setTimeout(() => { if (M && M.phase === 'setup') toast(`${icon('i_buff', 'ii')} New: <b>tap a hero</b> on the board to switch on its other abilities for 1 Rift Orb each`); }, 900); }
+  if (!M.setup.tut && !S.seenAbShop && M.sides[0].board.some(h => (h.can || []).length)) { S.seenAbShop = true; persist(); setTimeout(() => { if (M && M.phase === 'setup') toast(`${icon('i_buff', 'ii')} New: <b>tap your Captain</b> to switch on its other powers for 1 Rift Orb each. The Captain button fires all its tap powers at once`); }, 900); }
   if (r > 1) { const free = M.caps[0] - slotsUsed(M.sides[0].board); toast(`${icon('i_orb', 'ii')} <b>${M.caps[0]} Rift Orbs</b> this round${M.lastW === 1 ? ' (gold one for losing the last round)' : ''}${free > 0 && M.sides[0].bench.length ? ` · ${free} to spend` : ''}`); }
 }
 // faded enemies: last round's spots, or before round 1 their usual spots
@@ -4740,25 +4766,29 @@ function fight(sure) {
   hud(); panel(); banner('FIGHT!', '#ffd23f'); SFX.cast();
 }
 // ----- captain button -----
+function capLine(hid) {
+  const o = S.heroes[hid], ab = o && o.eq >= 0 ? HERO_ABILITIES[hid][o.eq] : HERO_ABILITIES[hid][0], A = ABILITIES[ab];
+  return `${icon('i_crown','ii')} Captain brings <b>${esc(A.name)}</b>${A.kind === 'tap' ? ' (Captain button)' : ''}: ${esc(A.desc)}`;
+}
 function cmdButtonHTML() {
   if (!M || M.setup.tut || !M.rs.cmd || !M.rs.cmd[0].id) return '';
-  const id = M.rs.cmd[0].id, C = CAP_CMDS[id];
-  return `<button class="btn cmdb sq" id="cmdb" onclick="useCmd()" aria-label="${C.name}"><span class="cring"></span><img class="px" src="${sprURL(C.icon)}" alt=""><small>${C.name.split(' ')[0]}</small></button>`;
+  const taps = M.rs.cmd[0].taps || [M.rs.cmd[0].id], C = ABILITIES[taps[0]];
+  return `<button class="btn cmdb sq" id="cmdb" onclick="useCmd()" aria-label="${esc(taps.map(a => ABILITIES[a].name).join(' and '))}"><span class="cring"></span><img class="px" src="${sprURL(C.icon)}" alt="">${taps.length > 1 ? `<i class="cmdn">${taps.length}</i>` : ''}<small>${C.name.split(' ')[0]}</small></button>`;
 }
 function cmdUI() {
   const b = $('#cmdb'); if (!b || !M || !M.rs.cmd) return;
   const c = cmdState(M.rs, 0), was = b.dataset.st;
   if (c.st !== was) { b.dataset.st = c.st; b.className = 'btn cmdb sq ' + c.st; if (c.st === 'ready' && was) { SFX.relic(); buzz(25); } }
   b.style.setProperty('--p', c.st === 'wait' ? c.p.toFixed(3) : c.st === 'ready' || c.st === 'idle' ? 1 : 0);
-  const sm = b.querySelector('small'), lbl = c.st === 'ready' ? 'TAP!' : c.st === 'used' ? 'Used' : c.st === 'down' ? 'Down' : c.st === 'idle' ? 'Wait' : CAP_CMDS[c.id].name.split(' ')[0];
+  const sm = b.querySelector('small'), lbl = c.st === 'ready' ? 'TAP!' : c.st === 'used' ? 'Used' : c.st === 'down' ? 'Down' : c.st === 'idle' ? 'Wait' : ABILITIES[c.id].name.split(' ')[0];
   if (sm.textContent !== lbl) sm.textContent = lbl;
 }
 function useCmd() {
   if (!M || M.phase !== 'fight') return;
   const c = cmdState(M.rs, 0);
   if (c.st === 'ready') { M.rs.cmdReq[0] = true; SFX.cast(); buzz(30); }
-  else if (c.st === 'wait') toast(`${icon('i_crown', 'ii')} ${CAP_CMDS[c.id].name} is almost ready`);
-  else if (c.st === 'idle' && c.id === 'undying') toast(`${icon('i_crown', 'ii')} Undying works once a friend has fallen`);
+  else if (c.st === 'wait') toast(`${icon('i_crown', 'ii')} ${esc(ABILITIES[c.id].name)} is almost ready`);
+  else if (c.st === 'idle' && ABILITIES[c.id].cmd === 'undying') toast(`${icon('i_crown', 'ii')} Undying works once a friend has fallen`);
   else if (c.st === 'down') toast(`${icon('i_crown', 'ii')} Your Captain is down: no button this round`);
 }
 function skipRound() {
@@ -4844,7 +4874,7 @@ function fxEvents(evs, nowT) {
       }
       case 'status': { const p = pos(e.uid); const L = { stun: ['STUN', '#ffd23f'], freeze: ['FROZEN', '#8fe3ff'], wrap: ['WRAPPED', '#ece0c4'], frog: ['FROG!', '#7dff6b'], float: ['FLOAT', '#c07bff'], shock: ['SHOCKED', '#4ff0ff'], guard: ['GUARD', '#d8c49a'], shield: ['SHIELD', '#4ff0ff'], haste: ['FAST', '#ffe94f'], rage: ['+1 DMG', '#ff6b6b'], slow: ['SLOW', '#8cc6ff'], burn: ['BURN', '#ff8a2a'], curse: ['CURSED', '#c07bff'], taunt: ['TAUNTED', '#ff4f6b'], charm: ['CHARMED', '#ff8ac8'], shrink: ['SHRUNK', '#c07bff'], revive: ['REVIVED!', '#ffd23f'] }[e.kind] || [e.kind, '#fff']; bvFloat(p[0], p[1] - 0.45, L[0], L[1], 5, 900); bvFx({ type: 'ring', x: p[0], y: p[1], color: L[1], dur: 400 }); break; }
       case 'cast': { tutHook('cast', e); const p = pos(e.uid); const A = ABILITIES[e.ab]; v.castT = nowT; bvFloat(p[0], p[1] - 0.7, A.name.toUpperCase(), '#d6b3ff', 6.5, 1000, A.icon); bvFx({ type: 'ring', x: p[0], y: p[1], color: e.color || '#b36bff', dur: 400 }); SFX.cast(); break; }
-      case 'cmd': { const p = pos(e.uid), C = CAP_CMDS[e.id]; banner(e.side === 0 ? C.name.toUpperCase() + '!' : 'ENEMY ' + C.name.toUpperCase(), e.side === 0 ? '#ffd23f' : '#ff4f6b'); bvFx({ type: 'ring', x: p[0], y: p[1], color: e.side === 0 ? '#ffd23f' : '#ff4f6b', dur: 600 }); SFX.relic(); if (e.side === 0) buzz(40); break; }
+      case 'cmd': { const p = pos(e.uid), nm = (e.ids || [e.id]).map(a => (ABILITIES[a] || CAP_CMDS[a] || { name: 'Power' }).name.toUpperCase()).join(' + '); banner(e.side === 0 ? nm + '!' : 'ENEMY ' + nm, e.side === 0 ? '#ffd23f' : '#ff4f6b'); bvFx({ type: 'ring', x: p[0], y: p[1], color: e.side === 0 ? '#ffd23f' : '#ff4f6b', dur: 600 }); SFX.relic(); if (e.side === 0) buzz(40); break; }
       case 'tele': { const p = pos(e.uid); bvFx({ type: 'ring', x: p[0], y: p[1], color: '#b36bff', dur: 350 }); break; }
       case 'leap': v.leapT = e.at; break;
     }
@@ -4945,7 +4975,7 @@ function panel() {
   else btns.innerHTML = `<button class="btn gold big off">FIGHT!</button>`; }
 }
 // ----- ability shop: switch on a hero's other abilities for Rift Orbs (setup only) -----
-function abShopFor(u) { return M && M.phase === 'setup' && !M.setup.tut && u.side === 0 && !u.clone && !u.boss && !!HERO_ABILITIES[u.hid] && !!M.sides[0].board.find(h => h.hid === u.hid); }
+function abShopFor(u) { return M && M.phase === 'setup' && !M.setup.tut && u.side === 0 && u.cap && !u.clone && !u.boss && !!HERO_ABILITIES[u.hid] && !!M.sides[0].board.find(h => h.hid === u.hid); }
 function abTileState(h, ab, k) {
   if (ab === h.ab) return 'free';
   if (exOf(h).includes(ab)) return 'on';

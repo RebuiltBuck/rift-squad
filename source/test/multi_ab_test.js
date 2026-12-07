@@ -3,7 +3,7 @@
 const load = require('./harness'); const G = load(['data.js', 'battle.js']);
 const [newRound, step, roleFormation, mul, HEROES, HA, ABIL, aiPickBoard, newMatchSide, slotsUsed] =
   ['newRound', 'step', 'roleFormation', 'mulberry32', 'HEROES', 'HERO_ABILITIES', 'ABILITIES', 'aiPickBoard', 'newMatchSide', 'slotsUsed'].map(G);
-const ids = HEROES.map(h => h.id).filter(h => HA[h]); let bad = 0;
+const ids = HEROES.map(h => h.id).filter(h => HA[h]), HERO_ = G('HERO'); let bad = 0;
 for (const hid of ids) {
   const seen = {}; let err = 0;
   for (let i = 0; i < 30; i++) {
@@ -11,10 +11,10 @@ for (const hid of ids) {
     const mine = [{ hid, ab: HA[hid][0], ex: HA[hid].slice(1) }].concat(pick(hid).map(h => ({ hid: h, ab: HA[h][0] })));
     const foe = pick(hid).map(h => ({ hid: h, ab: HA[h][1] }));
     try {
-      const s = newRound({ sides: [{ units: roleFormation(mine, 0, r, true), captain: 'bruno' }, { units: roleFormation(foe, 1, r, true), captain: 'rocco' }], event: ['clear', 'rocks', 'lava'][i % 3], seed: i + 1 });
+      const s = newRound({ sides: [{ units: roleFormation(mine, 0, r, true), captain: HERO_[hid].captain ? hid : 'bruno' }, { units: roleFormation(foe, 1, r, true), captain: 'rocco' }], event: ['clear', 'rocks', 'lava'][i % 3], seed: i + 1 });
       const me = s.units.find(u => u.side === 0 && u.hid === hid);
       if (me.abs.length !== 3) throw new Error('abs ' + me.abs);
-      for (let k = 0; k < 2000 && s.winner == null; k++) { const ev = []; step(s, ev); for (const e of ev) if (e.uid === me.uid && (e.t === 'cast' || e.t === 'cap') && e.ab) seen[e.ab] = (seen[e.ab] || 0) + 1; }
+      for (let k = 0; k < 2000 && s.winner == null; k++) { const ev = []; step(s, ev); for (const e of ev) { if (e.uid === me.uid && (e.t === 'cast' || e.t === 'cap') && e.ab) seen[e.ab] = (seen[e.ab] || 0) + 1; if (e.uid === me.uid && e.t === 'cmd') (e.ids || []).forEach(a => seen[a] = 1); } }
     } catch (e) { err++; if (err === 1) console.log(hid, e.stack.split('\n').slice(0, 3).join(' | ')); }
   }
   // Kit's Dash lands him in the enemy back row, where he usually falls before his charge abilities fill: a balance note, not a bug

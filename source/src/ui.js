@@ -325,7 +325,7 @@ function homeHTML() {
     + (more > 0 ? `<button class="shelfc more" onclick="openShelf()"><b>+${more + 1}</b><span>more</span></button>` : Array.from({ length: Math.max(0, SH - S.shelf.length) }, () => '<div class="shelfc empty"></div>').join(''));
   return `<div class="home">
   <div class="panel tight"><div class="squad">${squad}</div>
-    <div class="capline">${icon('i_crown','ii')} <b>${esc(HERO[S.squad[0]].cap.name)}</b> button: ${esc(HERO[S.squad[0]].cap.desc.replace(/^Tap: /, ''))}</div>${syn.length ? `<div class="synrow" style="margin-top:4px">${syn.map(x => `<span class="chip2" style="border-color:${WORLDS[x.world].color}">${icon('w_' + x.world, 'ii')} <b style="color:${WORLDS[x.world].color}">${WORLDS[x.world].name} ×${x.n}</b></span>`).join('')}</div>` : ''}</div>
+    <div class="capline">${capLine(S.squad[0])}</div>${syn.length ? `<div class="synrow" style="margin-top:4px">${syn.map(x => `<span class="chip2" style="border-color:${WORLDS[x.world].color}">${icon('w_' + x.world, 'ii')} <b style="color:${WORLDS[x.world].color}">${WORLDS[x.world].name} ×${x.n}</b></span>`).join('')}</div>` : ''}</div>
   <div class="panel tight chestp"><button class="keyb" onclick="keyInfo()">${icon('i_key', 'ib')}<div><b>${S.keys}</b><small>${S.keys < KEY_MAX ? `<span data-until="${S.keyNext}"></span>` : 'full'}</small></div></button><div class="shelf">${shelf}</div></div>
   ${modeCardHTML()}
   <div class="playrow"><button class="btn gold big full battlebtn" onclick="playMode()">${modePlayLabel()}</button></div>
@@ -407,7 +407,7 @@ function chestSequence(type, getReward) {
     return `<div class="rc cur" style="--rc:${col};background:linear-gradient(180deg,${hexA(col, 0.45)},${hexA(col, 0.12)})">${icon(it.cur, 'ib')}<span>×${fmt(it.n)}</span></div>`;
   }
   function filler(d, rnd) {
-    if (d.kind === 'hero') { const pool = HEROES.filter(h => RARITIES[h.rarity].arena <= Math.max(1, arenaIndex(S.trophies) + 1)); const h = pickWeighted(rnd, pool, x => RARITIES[x.rarity].weight); return { kind: 'hero', hid: h.id }; }
+    if (d.kind === 'hero') { const pool = HEROES.filter(h => rarityArena(h.rarity) <= Math.max(1, arenaIndex(S.trophies) + 1)); const h = pickWeighted(rnd, pool, x => RARITIES[x.rarity].weight); return { kind: 'hero', hid: h.id }; }
     const k = rnd(); if (k < 0.55) return { kind: 'cur', cur: 'coin', n: Math.round(d.n * (0.4 + rnd() * 2.2) / 5) * 5 || 10 };
     if (k < 0.85) return { kind: 'cur', cur: 'gem', n: 1 + Math.floor(rnd() * 12) };
     return { kind: 'cur', cur: 'i_key', n: 1 + Math.floor(rnd() * 3) };
@@ -528,7 +528,6 @@ function heroInfo(hid, pick, opts) {
   const st = heroStats(hid), TG = TARGETING[heroTarget(hid)], lv = o ? o.tr : 0;
   // tiles: captain power (captains only), then the 3 abilities. Tap one to read it below.
   const tiles = [];
-  if (H.captain) tiles.push({ k: 'cap', ic: 'i_crown', name: H.cap.name, cls: 'cap' });
   HERO_ABILITIES[hid].forEach((ab, k) => { const s2 = abilityState(S, hid, k); tiles.push({ k, ic: ABILITIES[ab].icon, name: ABILITIES[ab].name, cls: o ? s2.state : 'locked', s2 }); });
   if (typeof pick === 'string' && pick[0] === 'L') { opts.page = 1; opts.at = +pick.slice(1); pick = null; }
   let selK = pick != null ? pick : o && o.eq >= 0 ? o.eq : 0;
@@ -551,7 +550,6 @@ function heroInfo(hid, pick, opts) {
   const detail = k => {
     if (k === 'cost') return `<div class="abd-h">${orbsHTML(heroCost(hid), 'in big')} <b>${heroCost(hid)} Rift Orb${heroCost(hid) > 1 ? 's' : ''}</b> <span class="tag sm">Cost</span></div><div class="abd-t">Each round you get Rift Orbs to spend on heroes for the board: ${SLOT_START} in round 1, then 1 more every round (and 1 extra after losing a round). Bigger heroes cost more orbs but are built much stronger.</div>`;
     if (k === 'tg') return `<div class="abd-h">${icon('i_bow', 'ii')} <b>Range ${st.rng}</b> <span class="tag sm">Attack</span></div><div class="abd-t">${rangeText(st.rng)} Every hero goes after the closest enemy.</div>`;
-    if (k === 'cap') return `<div class="abd-h">${icon('i_crown', 'ii')} <b style="color:var(--gold)">${esc(H.cap.name)}</b> <span class="tag sm">Captain button</span></div><div class="abd-t">${esc(H.cap.desc.replace(/^Tap: /, ''))}</div><div class="abd-b tiny mute">A button in every fight while ${esc(H.name)} is your Captain: ready ${CMD_READY} seconds in, once per round. If your Captain falls, it's gone for that round.</div>`;
     if (k === 'type') { const T = TYPES[heroType(hid)]; return `<div class="abd-h">${icon(T.icon, 'ii')} <b style="color:${T.color}">${T.name}</b> <span class="tag sm">Type</span></div><div class="abd-t">${typeLine(hid)}</div><div class="abd-b tiny mute">Fire > Nature > Spark > Water > Fire. Light and Shadow beat each other.</div>`; }
     const ab = HERO_ABILITIES[hid][k], A = ABILITIES[ab], s2 = abilityState(S, hid, k);
     const btn = !o ? `<span class="small mute">Unlock ${esc(H.name)} first</span>`
@@ -559,11 +557,12 @@ function heroInfo(hid, pick, opts) {
       : s2.state === 'unlocked' ? `<button class="btn sm" data-eq="${k}">Equip</button>`
       : s2.state === 'ready' ? `<button class="btn sm green ${s2.can ? '' : 'off'}" data-un="${k}">Unlock ${fmt(s2.cost)} ${icon('coin', 'ii')}</button>`
       : `<span class="small mute">${icon('lock', 'ii')} Reach level ${ABILITY_TROPHIES[k]}</span>`;
-    return `<div class="abd-h">${icon(A.icon, 'ii')} <b>${esc(A.name)}</b> <span class="tag sm">${AB_KIND[A.kind]}${A.cd ? ' · ' + A.cd + 's' : ''}</span></div><div class="abd-t">${esc(A.desc)}</div><div class="abd-b">${btn}</div>`;
+    const capNote = H.captain ? `<div class="abd-b tiny mute">${A.kind === 'tap' ? 'Fires when you tap the Captain button.' : 'Works on its own all round.'} Other powers: 1 Rift Orb each in a match.</div>` : '';
+    return `<div class="abd-h">${icon(A.icon, 'ii')} <b>${esc(A.name)}</b> <span class="tag sm">${AB_KIND[A.kind]}${A.cd ? ' · ' + A.cd + 's' : ''}</span></div><div class="abd-t">${esc(A.desc)}</div>${capNote}<div class="abd-b">${btn}</div>`;
   };
   let how = '';
   if (!o) { const road = Object.entries(ROAD_HEROES).find(([t, h]) => h === hid);
-    how = `<div class="hhow small">${road ? `Trophy Road at <b style="color:var(--gold)">${fmt(+road[0])}</b> ${icon('trophy', 'ii')} or ` : ''}Hero Chests from ${esc(ARENAS[R.arena].name)}</div>`; }
+    how = `<div class="hhow small">${road ? `Trophy Road at <b style="color:var(--gold)">${fmt(+road[0])}</b> ${icon('trophy', 'ii')} or ` : ''}${HEROES_FROM_START ? 'Hero Chests in any arena' : 'Hero Chests from ' + esc(ARENAS[R.arena].name)}</div>`; }
   const canWild = S.wild > 0 && lv < HERO_MAX;
   const m = modal(`<div class="hdots"><i class="${opts.page ? '' : 'on'}"></i><i class="${opts.page ? 'on' : ''}"></i></div><div class="hpager">
    <div class="hpage hinfo ${big ? 'big' : ''}" style="height:${PH}px">
@@ -670,7 +669,7 @@ function roadHTML() {
     const a = arenaIndex(st.t);
     if (!hereShown && S.best < st.t) { html += `<div id="road-here" class="road-here">${icon('trophy')} You · ${fmt(S.best)}</div>`; hereShown = true; }
     if (st.arenaStart > 0 || (a !== lastArena && st.arenaStart > 0)) {
-      const A = ARENAS[st.arenaStart], nr = HEROES.filter(h => RARITIES[h.rarity].arena === st.arenaStart).length;
+      const A = ARENAS[st.arenaStart], nr = HEROES_FROM_START ? 0 : HEROES.filter(h => RARITIES[h.rarity].arena === st.arenaStart).length;
       html += `<div class="road-arena" style="background:${A.bg};border-color:${A.floor[2]}"><span>Arena ${st.arenaStart + 1} · ${esc(A.name)}</span><span class="small">${nr ? nr + ' new heroes in chests' : ''}</span></div>`;
     }
     lastArena = a;
@@ -766,14 +765,14 @@ function helpHTML() {
   return `<div class="help">
   <p>${icon('i_swords','ib')}<span><b>Matches</b> are first to 3 round wins.</span></p>
   <p>${icon('i_flame','ib')}<span><b>Types</b>: Fire beats Nature, Nature beats Spark, Spark beats Water, Water beats Fire, and Light and Shadow beat each other. A basic attack on a type you beat does +1 damage.</span></p>
-  <p>${icon('i_crown','ib')}<span><b>Captain button</b>: a few seconds into each fight your Captain's button lights up. Tap it once per round at the right moment (Shield Wall, Haste and more).</span></p>
+  <p>${icon('i_crown','ib')}<span><b>Captain button</b>: a few seconds into each fight it lights up. Tap it once per round and every tap power your Captain has on goes off together.</span></p>
   <p>${icon('i_boot','ib')}<span><b>Speed</b>: how often a hero steps and attacks. A Fast hero (0.8s) moves and hits about three times as often as a Slow one (2.4s).</span></p>
   <p>${icon('i_crown','ib')}<span>Your <b>Captain</b> starts every round. Before rounds 1–3 you pick a hero to add.</span></p>
   <p>${icon('i_hand','ib')}<span><b>Drag</b> your heroes where you want them, then tap <b>Fight!</b> They battle on their own.</span></p>
   <p>${icon('i_laser','ib')}<span><b>Round-start abilities</b> go off before anyone moves, so guess where the enemy will stand.</span></p>
   <p>${icon('i_tnear','ib')}<span>Heroes step <b>one tile at a time</b>, never diagonally, and can't walk through anyone. They always go after the <b>closest</b> enemy.</span></p>
   <p>${icon('i_orb','ib')}<span><b>Rift Orbs:</b> every hero costs 1 to 4 orbs (the blue orbs on its card). You get ${SLOT_START} orbs in round 1 and 1 more every round, plus a gold one after losing a round. Your captain always fights; tap or drag heroes from the bench to spend the rest, and double-tap a hero on the board to send it back.</span></p>
-  <p>${icon('i_buff','ib')}<span><b>Abilities in a match:</b> each hero brings the ability you equipped for free. Tap a hero on the board to switch on its other unlocked abilities for 1 Rift Orb each, up to all 3. More heroes, or stronger ones: your call.</span></p>
+  <p>${icon('i_buff','ib')}<span><b>Powering up your Captain:</b> every hero brings the one ability you equipped. Your Captain can grow during a match: tap it on the board to switch on its other unlocked powers for 1 Rift Orb each. More heroes, or a stronger Captain: your call.</span></p>
   <p>${icon('i_bow','ib')}<span>Each hero has a <b>range</b> from 1 (the 8 tiles around it) to 4 tiles, diagonals included. Heroes still walk only up, down, left and right. Tap a hero to see the tiles it can hit.</span></p>
   ${WORLDS_ON ? `<p>${icon('i_globe','ib')}<span>Heroes from the <b>same world</b> are stronger together.</span></p>` : ''}
   <p>${icon('i_key','ib')}<span>Every win adds a chest to your shelf. Open chests with keys: you get a new key every 5 hours.</span></p>
@@ -862,8 +861,8 @@ function beginMatch(setup, saved) {
   if (saved) Object.assign(M, fresh, { bossHp: saved.bossHp != null ? saved.bossHp : null, fallen: saved.fallen || null, lastW: saved.lastW != null ? saved.lastW : null, sides: saved.sides, round: saved.round, score: saved.score, prev: saved.prev, agg: saved.agg, flawless: saved.flawless, rounds: saved.rounds, lineups: saved.lineups || null, heroes: saved.heroes || {}, clutch: saved.clutch || 0, down02: !!saved.down02, feats: saved.feats || {} });
   else { // which extra abilities each hero may switch on this match: yours = the ones you've unlocked, the rival's = its tier
     const all = h => HERO_ABILITIES[h.hid] || [];
-    setup.myDeck.forEach(h => { const o = S.heroes[h.hid]; h.ex = []; h.can = setup.tut ? [] : all(h).filter((a, k) => a !== h.ab && o && o.un && o.un[k]); });
-    setup.foeDeck.forEach(h => { h.ex = []; h.can = HERO[h.hid].boss ? [] : all(h).slice(0, setup.foeTier || 0).filter(a => a !== h.ab); });
+    setup.myDeck.forEach((h, i) => { const o = S.heroes[h.hid]; h.ex = []; h.can = setup.tut || i > 0 ? [] : all(h).filter((a, k) => a !== h.ab && o && o.un && o.un[k]); }); // only the Captain (deck[0]) powers up
+    setup.foeDeck.forEach((h, i) => { h.ex = []; h.can = HERO[h.hid].boss || i > 0 ? [] : all(h).slice(0, Math.max(1, setup.foeTier || 0)).filter(a => a !== h.ab); });
     Object.assign(M, fresh, { sides: [newMatchSide(setup.myDeck), newMatchSide(setup.foeDeck)] }); }
   M.style = setup.tut ? 'mix' : aiStyleFor(setup.seed >>> 2);
   M.variant = setup.variant; const eb = eventBoard(setup.event, M.variant); M.obs = eb.obs;
@@ -1020,7 +1019,7 @@ async function prepRound() {
   M.phase = 'setup'; rebuildPreview(); saveMatch(); hud(); panel(); tutHook('setup', r);
   if (r === 1 && !M.setup.tut) toast(M.setup.fixedFoe && !M.setup.boss ? `${icon('i_target', 'ii')} Puzzle: their exact spots are shown. Spend your <b>${M.caps[0]} Rift Orbs</b>`
     : M.setup.boss ? `${icon('i_skull', 'ii')} ${M.setup.run ? `The ${esc(HERO[M.setup.boss].name)} slams a 3x3 area marked in red.` : `The ${esc(HERO[M.setup.boss].name)}'s damage stays between rounds.`} Spend your <b>${M.caps[0]} Rift Orbs</b>` : `${icon('i_orb', 'ii')} Spend your <b>${M.caps[0]} Rift Orbs</b>: tap or drag heroes from the bench`);
-  if (!M.setup.tut && !S.seenAbShop && M.sides[0].board.some(h => (h.can || []).length)) { S.seenAbShop = true; persist(); setTimeout(() => { if (M && M.phase === 'setup') toast(`${icon('i_buff', 'ii')} New: <b>tap a hero</b> on the board to switch on its other abilities for 1 Rift Orb each`); }, 900); }
+  if (!M.setup.tut && !S.seenAbShop && M.sides[0].board.some(h => (h.can || []).length)) { S.seenAbShop = true; persist(); setTimeout(() => { if (M && M.phase === 'setup') toast(`${icon('i_buff', 'ii')} New: <b>tap your Captain</b> to switch on its other powers for 1 Rift Orb each. The Captain button fires all its tap powers at once`); }, 900); }
   if (r > 1) { const free = M.caps[0] - slotsUsed(M.sides[0].board); toast(`${icon('i_orb', 'ii')} <b>${M.caps[0]} Rift Orbs</b> this round${M.lastW === 1 ? ' (gold one for losing the last round)' : ''}${free > 0 && M.sides[0].bench.length ? ` · ${free} to spend` : ''}`); }
 }
 // faded enemies: last round's spots, or before round 1 their usual spots
@@ -1081,25 +1080,29 @@ function fight(sure) {
   hud(); panel(); banner('FIGHT!', '#ffd23f'); SFX.cast();
 }
 // ----- captain button -----
+function capLine(hid) {
+  const o = S.heroes[hid], ab = o && o.eq >= 0 ? HERO_ABILITIES[hid][o.eq] : HERO_ABILITIES[hid][0], A = ABILITIES[ab];
+  return `${icon('i_crown','ii')} Captain brings <b>${esc(A.name)}</b>${A.kind === 'tap' ? ' (Captain button)' : ''}: ${esc(A.desc)}`;
+}
 function cmdButtonHTML() {
   if (!M || M.setup.tut || !M.rs.cmd || !M.rs.cmd[0].id) return '';
-  const id = M.rs.cmd[0].id, C = CAP_CMDS[id];
-  return `<button class="btn cmdb sq" id="cmdb" onclick="useCmd()" aria-label="${C.name}"><span class="cring"></span><img class="px" src="${sprURL(C.icon)}" alt=""><small>${C.name.split(' ')[0]}</small></button>`;
+  const taps = M.rs.cmd[0].taps || [M.rs.cmd[0].id], C = ABILITIES[taps[0]];
+  return `<button class="btn cmdb sq" id="cmdb" onclick="useCmd()" aria-label="${esc(taps.map(a => ABILITIES[a].name).join(' and '))}"><span class="cring"></span><img class="px" src="${sprURL(C.icon)}" alt="">${taps.length > 1 ? `<i class="cmdn">${taps.length}</i>` : ''}<small>${C.name.split(' ')[0]}</small></button>`;
 }
 function cmdUI() {
   const b = $('#cmdb'); if (!b || !M || !M.rs.cmd) return;
   const c = cmdState(M.rs, 0), was = b.dataset.st;
   if (c.st !== was) { b.dataset.st = c.st; b.className = 'btn cmdb sq ' + c.st; if (c.st === 'ready' && was) { SFX.relic(); buzz(25); } }
   b.style.setProperty('--p', c.st === 'wait' ? c.p.toFixed(3) : c.st === 'ready' || c.st === 'idle' ? 1 : 0);
-  const sm = b.querySelector('small'), lbl = c.st === 'ready' ? 'TAP!' : c.st === 'used' ? 'Used' : c.st === 'down' ? 'Down' : c.st === 'idle' ? 'Wait' : CAP_CMDS[c.id].name.split(' ')[0];
+  const sm = b.querySelector('small'), lbl = c.st === 'ready' ? 'TAP!' : c.st === 'used' ? 'Used' : c.st === 'down' ? 'Down' : c.st === 'idle' ? 'Wait' : ABILITIES[c.id].name.split(' ')[0];
   if (sm.textContent !== lbl) sm.textContent = lbl;
 }
 function useCmd() {
   if (!M || M.phase !== 'fight') return;
   const c = cmdState(M.rs, 0);
   if (c.st === 'ready') { M.rs.cmdReq[0] = true; SFX.cast(); buzz(30); }
-  else if (c.st === 'wait') toast(`${icon('i_crown', 'ii')} ${CAP_CMDS[c.id].name} is almost ready`);
-  else if (c.st === 'idle' && c.id === 'undying') toast(`${icon('i_crown', 'ii')} Undying works once a friend has fallen`);
+  else if (c.st === 'wait') toast(`${icon('i_crown', 'ii')} ${esc(ABILITIES[c.id].name)} is almost ready`);
+  else if (c.st === 'idle' && ABILITIES[c.id].cmd === 'undying') toast(`${icon('i_crown', 'ii')} Undying works once a friend has fallen`);
   else if (c.st === 'down') toast(`${icon('i_crown', 'ii')} Your Captain is down: no button this round`);
 }
 function skipRound() {
@@ -1185,7 +1188,7 @@ function fxEvents(evs, nowT) {
       }
       case 'status': { const p = pos(e.uid); const L = { stun: ['STUN', '#ffd23f'], freeze: ['FROZEN', '#8fe3ff'], wrap: ['WRAPPED', '#ece0c4'], frog: ['FROG!', '#7dff6b'], float: ['FLOAT', '#c07bff'], shock: ['SHOCKED', '#4ff0ff'], guard: ['GUARD', '#d8c49a'], shield: ['SHIELD', '#4ff0ff'], haste: ['FAST', '#ffe94f'], rage: ['+1 DMG', '#ff6b6b'], slow: ['SLOW', '#8cc6ff'], burn: ['BURN', '#ff8a2a'], curse: ['CURSED', '#c07bff'], taunt: ['TAUNTED', '#ff4f6b'], charm: ['CHARMED', '#ff8ac8'], shrink: ['SHRUNK', '#c07bff'], revive: ['REVIVED!', '#ffd23f'] }[e.kind] || [e.kind, '#fff']; bvFloat(p[0], p[1] - 0.45, L[0], L[1], 5, 900); bvFx({ type: 'ring', x: p[0], y: p[1], color: L[1], dur: 400 }); break; }
       case 'cast': { tutHook('cast', e); const p = pos(e.uid); const A = ABILITIES[e.ab]; v.castT = nowT; bvFloat(p[0], p[1] - 0.7, A.name.toUpperCase(), '#d6b3ff', 6.5, 1000, A.icon); bvFx({ type: 'ring', x: p[0], y: p[1], color: e.color || '#b36bff', dur: 400 }); SFX.cast(); break; }
-      case 'cmd': { const p = pos(e.uid), C = CAP_CMDS[e.id]; banner(e.side === 0 ? C.name.toUpperCase() + '!' : 'ENEMY ' + C.name.toUpperCase(), e.side === 0 ? '#ffd23f' : '#ff4f6b'); bvFx({ type: 'ring', x: p[0], y: p[1], color: e.side === 0 ? '#ffd23f' : '#ff4f6b', dur: 600 }); SFX.relic(); if (e.side === 0) buzz(40); break; }
+      case 'cmd': { const p = pos(e.uid), nm = (e.ids || [e.id]).map(a => (ABILITIES[a] || CAP_CMDS[a] || { name: 'Power' }).name.toUpperCase()).join(' + '); banner(e.side === 0 ? nm + '!' : 'ENEMY ' + nm, e.side === 0 ? '#ffd23f' : '#ff4f6b'); bvFx({ type: 'ring', x: p[0], y: p[1], color: e.side === 0 ? '#ffd23f' : '#ff4f6b', dur: 600 }); SFX.relic(); if (e.side === 0) buzz(40); break; }
       case 'tele': { const p = pos(e.uid); bvFx({ type: 'ring', x: p[0], y: p[1], color: '#b36bff', dur: 350 }); break; }
       case 'leap': v.leapT = e.at; break;
     }
@@ -1286,7 +1289,7 @@ function panel() {
   else btns.innerHTML = `<button class="btn gold big off">FIGHT!</button>`; }
 }
 // ----- ability shop: switch on a hero's other abilities for Rift Orbs (setup only) -----
-function abShopFor(u) { return M && M.phase === 'setup' && !M.setup.tut && u.side === 0 && !u.clone && !u.boss && !!HERO_ABILITIES[u.hid] && !!M.sides[0].board.find(h => h.hid === u.hid); }
+function abShopFor(u) { return M && M.phase === 'setup' && !M.setup.tut && u.side === 0 && u.cap && !u.clone && !u.boss && !!HERO_ABILITIES[u.hid] && !!M.sides[0].board.find(h => h.hid === u.hid); }
 function abTileState(h, ab, k) {
   if (ab === h.ab) return 'free';
   if (exOf(h).includes(ab)) return 'on';

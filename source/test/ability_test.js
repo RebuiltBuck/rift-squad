@@ -10,9 +10,10 @@ for (const hid of ids) for (const ab of HA[hid]) {
     const mine = [{ hid, ab }].concat(pick(hid).map(h => ({ hid: h, ab: randAb(h) })));
     const foe = pick(hid).concat([ids[Math.floor(r() * ids.length)]]).slice(0, 5).map(h => ({ hid: h, ab: randAb(h) }));
     try {
-      const s = newRound({ sides: [{ units: roleFormation(mine, 0, r, true), captain: 'bruno' }, { units: roleFormation(foe, 1, r, true), captain: 'rocco' }], event: ['clear', 'rocks', 'lava'][i % 3], seed: i + 1 });
+      const tap = ABIL[ab].kind === 'tap'; // captain tap powers: this hero leads, its button goes off on its own (AI timing)
+      const s = newRound({ sides: [{ units: roleFormation(mine, 0, r, true), captain: tap ? hid : 'bruno' }, { units: roleFormation(foe, 1, r, true), captain: 'rocco' }], event: ['clear', 'rocks', 'lava'][i % 3], seed: i + 1 });
       const me = s.units.find(u => u.side === 0 && u.hid === hid).uid;
-      for (let k = 0; k < 2000 && s.winner == null; k++) { const ev = []; step(s, ev); for (const e of ev) { if (e.uid === me && e.t === 'cast') casts++; if (e.uid === me && e.t === 'cap') { caps++; if (!sampleCap || Math.random() < 0.05) sampleCap = e.msg; } } }
+      for (let k = 0; k < 2000 && s.winner == null; k++) { const ev = []; step(s, ev); for (const e of ev) { if (e.uid === me && (e.t === 'cast' || (e.t === 'cmd' && (e.ids || []).includes(ab)))) casts++; if (e.uid === me && e.t === 'cap') { caps++; if (!sampleCap || Math.random() < 0.05) sampleCap = e.msg; } } }
       if (s.winner === 0) wins++; n++; tot++; totT += s.t;
     } catch (e) { err++; if (err === 1) console.log(hid, ab, e.stack.split('\n').slice(0, 3).join(' | ')); }
   }

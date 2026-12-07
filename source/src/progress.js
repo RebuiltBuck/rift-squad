@@ -146,7 +146,7 @@ function useWild(s, hid) {
 
 function pickWeighted(rnd, items, wfn) { let tot = 0; for (const it of items) tot += wfn(it); let r = rnd() * tot; for (const it of items) { r -= wfn(it); if (r <= 0) return it; } return items[items.length - 1]; }
 // heroes a trophy can go to: anything your arena allows that still needs trophies (new heroes are a bit rarer)
-function trophyPool(s, arena) { return HEROES.filter(h => RARITIES[h.rarity].arena <= arena && trophiesNeeded(s, h.id) > 0).map(h => h.id); }
+function trophyPool(s, arena) { return HEROES.filter(h => rarityArena(h.rarity) <= arena && trophiesNeeded(s, h.id) > 0).map(h => h.id); }
 function trophyWeight(s, hid) { return RARITIES[HERO[hid].rarity].weight * (s.heroes[hid] ? 1 : 0.45) * (s.squad.includes(hid) ? 1.3 : 1); }
 function giveTrophies(s, out, n, arena, rnd, only) {
   const extra = {};
@@ -356,7 +356,7 @@ function ensureShop(s, now) {
     const rr = mulberry32(s.seed ^ hashStr('recruit' + wk));
     // recruits: non-common heroes that aren't about to unlock for free on the Trophy Road
     const roadAt = h => { const e = Object.entries(ROAD_HEROES).find(([, x]) => x === h); return e ? +e[0] : Infinity; };
-    const pool = HEROES.filter(h => RARITIES[h.rarity].arena <= a && heroTr(s, h.id) < 1 && h.rarity !== 'common' && roadAt(h.id) > s.best + 1500).map(h => h.id);
+    const pool = HEROES.filter(h => rarityArena(h.rarity) <= a && heroTr(s, h.id) < 1 && h.rarity !== 'common' && roadAt(h.id) > s.best + 1500).map(h => h.id);
     recruit = pool.length ? { hid: pool[Math.floor(rr() * pool.length)], bought: false } : null;
     if (recruit) recruit.price = RECRUIT_GEMS[HERO[recruit.hid].rarity];
   }
