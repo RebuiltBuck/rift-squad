@@ -106,7 +106,7 @@ function makeUnit(s, uid, hid, side, ab, x, y, opts) {
   const chs = abs.filter(a => ABILITIES[a].kind === 'charge').map(a => ({ ab: a, cd: ABILITIES[a].cd, charge: ABILITIES[a].cd * (opts.charge0 || 0.3) }));
   const cd = chs.length ? chs[0].cd : 1e9;
   const maxHp = opts.hp || Math.max(1, Math.round((st.hp + (opts.hpAdd || 0)) * (opts.hpMul || 1)));
-  return { uid, hid, side, ab: ab || null, abs, chs, role: H.role, cap: !!opts.cap, clone: !!opts.clone, tg: heroTarget(hid), tgFail: 0, dealt: 0, kills: 0,
+  return { uid, hid, side, ab: ab || null, abs, chs, nEx: (opts.ex || []).filter(x => x !== opts.ab0).length, role: H.role, cap: !!opts.cap, clone: !!opts.clone, tg: heroTarget(hid), tgFail: 0, dealt: 0, kills: 0,
     x, y, fx: x, fy: y, mt0: 0, mt1: 0, holdT: 0, hp: maxHp, maxHp, atk: opts.atk || st.atk, as: st.as, rng: st.rng, spd: st.spd, cd,
     charge: cd * (opts.charge0 || 0.3), nextAtk: 0.35 + (opts.i || 0) * 0.05, tgt: null, retgt: 0, alive: true, bonus: 0,
     m: { abilHaste: opts.abilHaste || 1, abil: opts.abil || 0, block: opts.block || 0 },
@@ -733,6 +733,28 @@ function autoFill(side, cap) {
 const AI_STYLES = ['wide', 'big', 'mix'];
 function aiStyleFor(seed) { return AI_STYLES[(seed >>> 0) % AI_STYLES.length]; }
 const AREA_ABS = new Set(['fireball', 'flamering', 'firewall', 'avalanche', 'chain', 'blackhole', 'pepper', 'cauldron', 'zerog', 'whirl', 'quake', 'cannon', 'missiles', 'bomb', 'laser', 'scrap', 'shuriken', 'sandstorm']);
+// ----- Pick & Upgrade format (test setting): 3 hero picks a round + 1 reroll; picking a hero you already have adds one of its abilities -----
+const PICK_N = 3, PICK_REROLLS = 1, PICK_MAX_AB = 3;
+const pickRoom = h => Math.min(PICK_MAX_AB, ((h && h.can) || []).length);
+function pickPool(side) { return [...side.board.filter(h => exOf(h).length < pickRoom(h)), ...side.bench]; }
+function rollPicks(side, rnd) { const pool = pickPool(side).slice(); const out = [];
+  while (out.length < PICK_N && pool.length) { const i = Math.floor(rnd() * pool.length); out.push({ hid: pool[i].hid }); pool.splice(i, 1); } return out; }
+const pickCost = (side, hid) => side.board.some(h => h.hid === hid) ? AB_ORB : heroCost(hid);
+function aiPickOffers(side, cap, style, diffId, rnd) {
+  trimBoard(side, cap);
+  let offers = rollPicks(side, rnd), rerolls = PICK_REROLLS;
+  for (let guard = 0; guard < 20; guard++) {
+    const left = cap - slotsUsed(side.board), onBoard = hid => side.board.find(h => h.hid === hid);
+    const ok = offers.filter(o => !o.bought && pickCost(side, o.hid) <= left);
+    if (!ok.length) { if (rerolls > 0 && left > 0) { rerolls--; offers = rollPicks(side, rnd); continue; } break; }
+    const sc = o => { const h = onBoard(o.hid); return h ? (style === 'big' ? 3.4 : style === 'wide' ? 2 : 2.7) + (h.hid === side.captain ? 0.6 : 0) + rnd() * 0.6
+      : (side.board.length < 6 ? 3 + heroCost(o.hid) * 0.4 : 1) + rnd() * 0.6; };
+    const o = ok.sort((a, b) => sc(b) - sc(a))[0], h = onBoard(o.hid); o.bought = true;
+    if (h) { const opts = h.can.filter(a => !exOf(h).includes(a)); h.ex = [...exOf(h), opts[Math.floor(rnd() * opts.length)]]; }
+    else { const b = side.bench.find(x => x.hid === o.hid); side.bench = side.bench.filter(x => x !== b); b.ex = []; side.board.push(b); }
+  }
+  return side.board;
+}
 // orbs spent on extra abilities instead of heroes: 'big' likes them more than another hero, 'wide' only uses leftovers
 const AI_EX_W = { wide: 1.4, mix: 2.2, big: 2.9 };
 const exRoom = h => Math.min(AB_MAX_EXTRA, ((h && h.can) || []).length);

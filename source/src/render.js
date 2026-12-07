@@ -434,7 +434,7 @@ function bvDraw(V, now) {
       if (u.st.shield > 0 && u.st.shieldT > rs.t) pxRect(g, bx, bty + 0.5, Math.min(BWD, Math.max(1, Math.round(BWD * u.st.shield / u.maxHp))), 1.5, '#4ff0ff');
       if (!startAb) pxRect(g, bx, bty + 2.5, Math.max(0, Math.round(BWD * Math.min(1, u.charge / u.cd))), 1, u.charge >= u.cd ? '#ffffff' : '#b36bff');
       if (u.cap) { pxRect(g, bx + BWD + 1, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, bx + BWD + 1.5, bty, 2, 2, '#ffd23f'); }
-      const nx = u.abs ? u.abs.length - 1 : 0, px0 = bx + BWD + 1 + (u.cap ? 3 : 0); for (let k = 0; k < nx; k++) { pxRect(g, px0 + k * 3, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, px0 + k * 3 + 0.5, bty, 2, 2, '#d6b3ff'); } // bought abilities
+      const nx = u.nEx || 0, px0 = bx + BWD + 1 + (u.cap ? 3 : 0); for (let k = 0; k < nx; k++) { pxRect(g, px0 + k * 3, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, px0 + k * 3 + 0.5, bty, 2, 2, '#d6b3ff'); } // bought abilities
       BV.hpLabels.push({ x: bx - 1.5, y: bty + 1.6, hp: u.hp + (u.st.shield > 0 && u.st.shieldT > rs.t ? 0 : 0), col: u.st.shield > 0 && u.st.shieldT > rs.t ? '#9ff8ff' : '#ffffff', a: alpha });
     }
     g.globalAlpha = 1;

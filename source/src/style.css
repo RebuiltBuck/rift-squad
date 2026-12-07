@@ -914,3 +914,13 @@ img.sm { width: 12px; height: 12px; }
 .abpips i.on { background: #b36bff; }
 
 .cmdb .cmdn { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 13px; background: #b36bff; color: #fff; border-radius: 8px; padding: 0 5px; line-height: 16px; }
+
+/* Pick & Upgrade picks */
+.bcard.pk.up { border-color: #b36bff; }
+.bcard.pk.up.off { border-color: #ffffff22; }
+.bcard.pk .pkup { position: absolute; top: -6px; right: -6px; } .bcard.pk .pkup img { width: 18px; height: 18px; }
+.bcard.pk.sold { opacity: .35; border-style: dashed; } .bcard.pk.sold small, .bcard.pk.rr small { font-size: 11px; position: absolute; bottom: 1px; left: 0; right: 0; text-align: center; color: #d8d0f0; }
+.bcard.pk.rr { border-color: #8cc6ff; flex-direction: column; } .bcard.pk.rr img { width: 24px; height: 24px; margin-bottom: 8px; } .bcard.pk.rr.off { opacity: .45; }
+.pkab { display: flex; flex-direction: column; gap: 6px; }
+.pkab-t { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: #2a2155; border: 3px solid #b36bff; border-radius: 12px; padding: 8px; color: #fff; font: inherit; }
+.pkab-t img.ib { width: 32px; height: 32px; flex: none; } .pkab-t small { display: block; font-size: 14px; color: #d8d0f0; line-height: 1.2; margin-top: 2px; }

@@ -772,6 +772,7 @@ function helpHTML() {
   <p>${icon('i_laser','ib')}<span><b>Round-start abilities</b> go off before anyone moves, so guess where the enemy will stand.</span></p>
   <p>${icon('i_tnear','ib')}<span>Heroes step <b>one tile at a time</b>, never diagonally, and can't walk through anyone. They always go after the <b>closest</b> enemy.</span></p>
   <p>${icon('i_orb','ib')}<span><b>Rift Orbs:</b> every hero costs 1 to 4 orbs (the blue orbs on its card). You get ${SLOT_START} orbs in round 1 and 1 more every round, plus a gold one after losing a round. Your captain always fights; tap or drag heroes from the bench to spend the rest, and double-tap a hero on the board to send it back.</span></p>
+  <p>${icon('i_whirl','ib')}<span><b>Pick &amp; Upgrade</b> (test format, switch it on in Settings): every hero starts with no ability. Each round you get 3 hero picks and 1 free reroll. Picking a hero you already have adds one of its abilities, up to 3.</span></p>
   <p>${icon('i_buff','ib')}<span><b>Powering up your Captain:</b> every hero brings the one ability you equipped. Your Captain can grow during a match: tap it on the board to switch on its other unlocked powers for 1 Rift Orb each. More heroes, or a stronger Captain: your call.</span></p>
   <p>${icon('i_bow','ib')}<span>Each hero has a <b>range</b> from 1 (the 8 tiles around it) to 4 tiles, diagonals included. Heroes still walk only up, down, left and right. Tap a hero to see the tiles it can hit.</span></p>
   ${WORLDS_ON ? `<p>${icon('i_globe','ib')}<span>Heroes from the <b>same world</b> are stronger together.</span></p>` : ''}
@@ -785,6 +786,7 @@ function openSettings() {
   const tg = (id, label, on) => `<div class="toggle"><span>${label}</span><button class="btn sm ${on ? 'green' : 'gray'}" id="${id}">${on ? 'On' : 'Off'}</button></div>`;
   const m = modal(`<h2>Settings</h2>
     ${tg('snd', 'Sound effects', S.settings.sound)}${tg('mus', 'Music', S.settings.music)}${tg('fast', 'Fast animations', S.settings.fast)}
+    ${tg('pick', 'Pick & Upgrade matches<small>Test format: 3 hero picks a round + 1 reroll. Picking a hero you have adds an ability</small>', S.settings.pick)}
     <div class="setbtns"><button class="btn sm" id="hlp">How to play</button><button class="btn sm" id="tut">Tutorial</button><button class="btn sm" id="bku">Backup</button></div>
     ${BUILD !== 'test' ? tg('dev', 'Developer build<small>Everything unlocked, separate save</small>', DEV) : ''}
     ${DEV ? testToolsHTML() : ''}
@@ -792,6 +794,7 @@ function openSettings() {
   $('#snd', m).onclick = () => { S.settings.sound = !S.settings.sound; persist(); m.close(); openSettings(); };
   $('#mus', m).onclick = () => { S.settings.music = !S.settings.music; persist(); if (!S.settings.music) musicStop(true); else musicPreview(); m.close(); openSettings(); };
   $('#fast', m).onclick = () => { S.settings.fast = !S.settings.fast; persist(); m.close(); openSettings(); };
+  $('#pick', m).onclick = () => { S.settings.pick = !S.settings.pick; persist(); m.close(); openSettings(); toast(S.settings.pick ? 'Pick & Upgrade is on for your next arena battle' : 'Back to the classic format'); };
   $('#tut', m).onclick = () => { m.close(); runTutorial(); };
   $('#hlp', m).onclick = () => { m.close(); openHelp(); };
   $('#bku', m).onclick = () => { m.close(); openBackup(); };
@@ -861,8 +864,13 @@ function beginMatch(setup, saved) {
   if (saved) Object.assign(M, fresh, { bossHp: saved.bossHp != null ? saved.bossHp : null, fallen: saved.fallen || null, lastW: saved.lastW != null ? saved.lastW : null, sides: saved.sides, round: saved.round, score: saved.score, prev: saved.prev, agg: saved.agg, flawless: saved.flawless, rounds: saved.rounds, lineups: saved.lineups || null, heroes: saved.heroes || {}, clutch: saved.clutch || 0, down02: !!saved.down02, feats: saved.feats || {} });
   else { // which extra abilities each hero may switch on this match: yours = the ones you've unlocked, the rival's = its tier
     const all = h => HERO_ABILITIES[h.hid] || [];
+    if (setup.pick == null) setup.pick = !!(S.settings.pick && !setup.tut && !setup.adv && !setup.run && !setup.fixedFoe);
+    if (setup.pick) { // Pick & Upgrade test format: every hero starts with no ability; picking it again adds one
+      setup.myDeck.forEach(h => { const o = S.heroes[h.hid]; h.ab = null; h.ex = []; h.can = all(h).filter((a, k) => o && o.un && o.un[k]); });
+      setup.foeDeck.forEach(h => { h.ab = null; h.ex = []; h.can = HERO[h.hid].boss ? [] : all(h).slice(0, Math.max(1, setup.foeTier || 0)); });
+    } else {
     setup.myDeck.forEach((h, i) => { const o = S.heroes[h.hid]; h.ex = []; h.can = setup.tut || i > 0 ? [] : all(h).filter((a, k) => a !== h.ab && o && o.un && o.un[k]); }); // only the Captain (deck[0]) powers up
-    setup.foeDeck.forEach((h, i) => { h.ex = []; h.can = HERO[h.hid].boss || i > 0 ? [] : all(h).slice(0, Math.max(1, setup.foeTier || 0)).filter(a => a !== h.ab); });
+    setup.foeDeck.forEach((h, i) => { h.ex = []; h.can = HERO[h.hid].boss || i > 0 ? [] : all(h).slice(0, Math.max(1, setup.foeTier || 0)).filter(a => a !== h.ab); }); }
     Object.assign(M, fresh, { sides: [newMatchSide(setup.myDeck), newMatchSide(setup.foeDeck)] }); }
   M.style = setup.tut ? 'mix' : aiStyleFor(setup.seed >>> 2);
   M.variant = setup.variant; const eb = eventBoard(setup.event, M.variant); M.obs = eb.obs;
@@ -906,10 +914,45 @@ function socksHTML() {
     return `<img class="px sk ${on ? 'on' : ''} ${gold ? 'gold' : ''} ${i >= was && was > 0 ? 'new' : ''}" data-i="${i}" src="${on ? (gold ? sprURL('i_orb', ORB_GOLD) : sprURL('i_orb')) : (gold ? sprURL('i_orb0', { r: '#b37a00' }) : sprURL('i_orb0'))}" alt="">`; }).join('');
 }
 function benchHTML() {
+  if (M.setup.pick) return picksHTML();
   const cap = M.caps ? M.caps[0] : 0, used = slotsUsed(M.sides[0].board), bonus = M.lastW === 1 && M.round > 1;
   const socks = socksHTML();
   const cards = M.sides[0].bench.map(h => `<button class="bcard ${heroCost(h.hid) > cap - used ? 'off' : 'fit'}" data-bh="${h.hid}"><img class="px" src="${sprURL(h.hid)}" alt="">${costTag(h.hid)}${typeTag(h.hid, 'sm')}${h.up ? `<span class="upst">${'<i></i>'.repeat(h.up)}</span>` : ''}</button>`).join('');
   return `<div class="bslots" aria-label="Rift Orbs ${used} of ${cap}">${socks}</div><div class="bcards">${cards || '<span class="tiny mute">Everyone is on the board</span>'}</div>`;
+}
+// ----- Pick & Upgrade (test format): 3 picks a round, 1 free reroll -----
+function picksHTML() {
+  const side = M.sides[0], cap = M.caps ? M.caps[0] : 0, used = slotsUsed(side.board), left = cap - used;
+  const cards = (M.picks || []).map(o => { const h = side.board.find(x => x.hid === o.hid), cost = pickCost(side, o.hid), n = h ? exOf(h).length : 0;
+    if (o.bought) return `<div class="bcard pk sold"><small>${h ? 'Done' : 'Placed'}</small></div>`;
+    return `<button class="bcard pk ${cost > left ? 'off' : 'fit'} ${h ? 'up' : ''}" data-pk="${o.hid}"><img class="px" src="${sprURL(o.hid)}" alt="">${orbsHTML(cost, 'corner')}${typeTag(o.hid, 'sm')}${h ? `<span class="pkup">${icon('i_lvup', 'ii')}</span><span class="upst">${'<i></i>'.repeat(n)}</span>` : ''}</button>`; }).join('');
+  const rr = `<button class="bcard pk rr ${M.rerolls > 0 ? '' : 'off'}" id="pk-rr" aria-label="Reroll">${icon('i_whirl', 'ib')}<small>${M.rerolls > 0 ? 'Reroll' : 'Used'}</small></button>`;
+  return `<div class="bslots" aria-label="Rift Orbs ${used} of ${cap}">${socksHTML()}</div><div class="bcards">${cards || '<span class="tiny mute">Nothing left to pick</span>'}${rr}</div>`;
+}
+function wirePicks(el) {
+  el.querySelectorAll('[data-pk]').forEach(b => { const hid = b.dataset.pk;
+    if (M.sides[0].board.some(h => h.hid === hid)) b.onclick = () => pickUpgrade(hid);
+    else b.onpointerdown = e => benchDown(e, hid); });
+  const rr = $('#pk-rr', el); if (rr) rr.onclick = () => {
+    if (!M || M.phase !== 'setup') return;
+    if (!(M.rerolls > 0)) { toast('1 reroll a round'); return; }
+    M.rerolls--; M.picks = rollPicks(M.sides[0], matchRnd('pk' + M.round + ':' + (++M.rr))); SFX.tap(); buzz(10); panel(); };
+}
+// picking a hero you already have: choose one of its abilities to add
+function pickUpgrade(hid) {
+  if (!M || M.phase !== 'setup') return;
+  const side = M.sides[0], h = side.board.find(x => x.hid === hid); if (!h) return;
+  if (pickCost(side, hid) > freeSlots()) { toast(`Needs ${AB_ORB} Rift Orb. Drag a hero off the board to free some.`); SFX.tap(); buzz(30); return; }
+  const opts = (h.can || []).filter(a => !exOf(h).includes(a)); if (!opts.length) { toast(`${esc(HERO[hid].name)} has every ability`); return; }
+  const m = modal(`<h2>Upgrade ${esc(HERO[hid].name)}</h2><p class="center small mute">Pick one ability to add (${exOf(h).length + 1} of ${pickRoom(h)})</p>
+    <div class="pkab">${opts.map(a => { const A = ABILITIES[a]; return `<button class="pkab-t" data-a="${a}">${icon(A.icon, 'ib')}<div><b>${esc(A.name)}</b> <span class="tag sm">${AB_KIND[A.kind]}${A.cd ? ' · ' + A.cd + 's' : ''}</span><small>${esc(A.desc)}</small></div></button>`; }).join('')}</div>
+    <button class="btn gray" data-close style="width:100%;margin-top:8px">Not now</button>`);
+  m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    if (!M || M.phase !== 'setup' || pickCost(side, hid) > freeSlots()) { m.close(); return; }
+    h.ex = [...exOf(h), b.dataset.a]; const L = M.lineups[0].units.find(x => x.hid === hid); if (L) L.ex = h.ex;
+    const o = (M.picks || []).find(q => q.hid === hid && !q.bought); if (o) o.bought = true;
+    m.close(); SFX.heal(); buzz(15); const sel = M.sel; rebuildPreview(); M.sel = sel; panel();
+    toast(`${icon(ABILITIES[b.dataset.a].icon, 'ii')} ${esc(HERO[hid].name)} learned <b>${esc(ABILITIES[b.dataset.a].name)}</b>`); });
 }
 // ----- Rift Orbs (hero cost) -----
 const ORB_GOLD = { b: '#ffd23f', h: '#fff3a8', w: '#ffffff', B: '#b37a00' };
@@ -931,6 +974,7 @@ function sockRect(i) { const e = sockEl(i); if (!e) return null; const r = e.get
 function costTag(hid, cls) { return orbsHTML(heroCost(hid), 'corner ' + (cls || '')); }
 function wireBench() {
   const el = $('#b-bench'); if (!el) return;
+  if (M.setup.pick) { wirePicks(el); return; }
   el.querySelectorAll('[data-bh]').forEach(b => b.onpointerdown = e => benchDown(e, b.dataset.bh));
 }
 // put a bench hero on the board (at a tile, or the best free spot)
@@ -950,6 +994,7 @@ function benchAdd(hid, at) {
     if (ok(mem)) p = mem; else { const obs2 = M.obs.map((o, i) => (o || used.has((i % BW) + ',' + Math.floor(i / BW))) ? 1 : 0); const f = roleFormation([h], 0, mulberry32(3), false, obs2)[0]; p = f && { x: f.x, y: f.y }; } }
   if (!p) { side.board.pop(); side.bench.push(h); toast('No room on the board'); return false; }
   h.ex = []; L.push({ hid, ab: h.ab, ex: h.ex, x: p.x, y: p.y }); SFX.step(); buzz(10);
+  if (M.setup.pick) { const o = (M.picks || []).find(q => q.hid === hid && !q.bought); if (o) o.bought = true; }
   rebuildPreview(); M.sel = null; panel();
   if (fromR) { const n = heroCost(hid), idx = Array.from({ length: n }, (x, k) => u0 + k), bonusI = M.lastW === 1 && M.round > 1 ? M.caps[0] - 1 : -1;
     idx.forEach(i => { const e = sockEl(i); if (e) e.classList.add('pending'); });
@@ -1000,8 +1045,9 @@ async function prepRound() {
   if (moved && r > 1) { await hazardShift(); if (!M) return; }
   // slots: the limit grows every round, and whoever lost the last round gets 1 extra
   M.caps = M.setup.orbs ? [M.setup.orbs, M.setup.orbs + (M.setup.foeOrbs || 0)] : [sideCap(r, M.lastW === 1), sideCap(r, M.lastW === 0) + (M.setup.foeOrbs || 0)];
-  if (!M.setup.fixedFoe) aiPickBoard(M.sides[1], M.caps[1], M.style || 'mix', D, matchRnd('fb' + r), M.prev[0]);
+  if (!M.setup.fixedFoe) { if (M.setup.pick) aiPickOffers(M.sides[1], M.caps[1], M.style || 'mix', D, matchRnd('fb' + r)); else aiPickBoard(M.sides[1], M.caps[1], M.style || 'mix', D, matchRnd('fb' + r), M.prev[0]); }
   if (r === 1 && M.setup.tut) autoFill(M.sides[0], M.caps[0]); else trimBoard(M.sides[0], M.caps[0]);
+  if (M.setup.pick) { M.picks = rollPicks(M.sides[0], matchRnd('pk' + r + ':' + (M.rr = 0))); M.rerolls = PICK_REROLLS; }
   const my = myLineup(); if (M.setup.tut && r === 1) my.charge0 = 0.8;
   $('#b-hint2') && ($('#b-hint2').textContent = 'Enemy is planning…');
   await new Promise(r2 => setTimeout(r2, 40));
@@ -1017,10 +1063,11 @@ async function prepRound() {
   if (r === 1) M.scout = M.setup.fixedFoe ? { units: foe.units, captain: foe.captain, all: true } : { units: aiLineup(M.sides[1].board, 1, D, null, ctx, (M.setup.seed ^ 0x9e37) >>> 0).units, captain: M.sides[1].captain };
   M.lineups = [my, foe];
   M.phase = 'setup'; rebuildPreview(); saveMatch(); hud(); panel(); tutHook('setup', r);
-  if (r === 1 && !M.setup.tut) toast(M.setup.fixedFoe && !M.setup.boss ? `${icon('i_target', 'ii')} Puzzle: their exact spots are shown. Spend your <b>${M.caps[0]} Rift Orbs</b>`
+  if (r === 1 && M.setup.pick) toast(`${icon('i_whirl', 'ii')} <b>Pick & Upgrade</b>: buy heroes from your 3 picks. Pick a hero you already have to give it an ability. 1 free reroll a round`);
+  else if (r === 1 && !M.setup.tut) toast(M.setup.fixedFoe && !M.setup.boss ? `${icon('i_target', 'ii')} Puzzle: their exact spots are shown. Spend your <b>${M.caps[0]} Rift Orbs</b>`
     : M.setup.boss ? `${icon('i_skull', 'ii')} ${M.setup.run ? `The ${esc(HERO[M.setup.boss].name)} slams a 3x3 area marked in red.` : `The ${esc(HERO[M.setup.boss].name)}'s damage stays between rounds.`} Spend your <b>${M.caps[0]} Rift Orbs</b>` : `${icon('i_orb', 'ii')} Spend your <b>${M.caps[0]} Rift Orbs</b>: tap or drag heroes from the bench`);
-  if (!M.setup.tut && !S.seenAbShop && M.sides[0].board.some(h => (h.can || []).length)) { S.seenAbShop = true; persist(); setTimeout(() => { if (M && M.phase === 'setup') toast(`${icon('i_buff', 'ii')} New: <b>tap your Captain</b> to switch on its other powers for 1 Rift Orb each. The Captain button fires all its tap powers at once`); }, 900); }
-  if (r > 1) { const free = M.caps[0] - slotsUsed(M.sides[0].board); toast(`${icon('i_orb', 'ii')} <b>${M.caps[0]} Rift Orbs</b> this round${M.lastW === 1 ? ' (gold one for losing the last round)' : ''}${free > 0 && M.sides[0].bench.length ? ` · ${free} to spend` : ''}`); }
+  if (!M.setup.tut && !M.setup.pick && !S.seenAbShop && M.sides[0].board.some(h => (h.can || []).length)) { S.seenAbShop = true; persist(); setTimeout(() => { if (M && M.phase === 'setup') toast(`${icon('i_buff', 'ii')} New: <b>tap your Captain</b> to switch on its other powers for 1 Rift Orb each. The Captain button fires all its tap powers at once`); }, 900); }
+  if (r > 1) { const free = M.caps[0] - slotsUsed(M.sides[0].board); toast(`${icon('i_orb', 'ii')} <b>${M.caps[0]} Rift Orbs</b> this round${M.lastW === 1 ? ' (gold one for losing the last round)' : ''}${free > 0 && (M.setup.pick || M.sides[0].bench.length) ? ` · ${free} to spend` : ''}`); }
 }
 // faded enemies: last round's spots, or before round 1 their usual spots
 // faded enemies: where they stood last round; before round 1 you only know their captain
@@ -1070,7 +1117,7 @@ function rebuildPreview() {
 
 function fight(sure) {
   if (!M || M.phase !== 'setup') return;
-  const left = freeSlots(), fits = M.sides[0].bench.some(h => heroCost(h.hid) <= left) || (left >= AB_ORB && M.sides[0].board.some(h => exOf(h).length < Math.min(AB_MAX_EXTRA, (h.can || []).length)));
+  const left = freeSlots(), fits = M.setup.pick ? (M.picks || []).some(o => !o.bought && pickCost(M.sides[0], o.hid) <= left) : M.sides[0].bench.some(h => heroCost(h.hid) <= left) || (left >= AB_ORB && M.sides[0].board.some(h => exOf(h).length < Math.min(AB_MAX_EXTRA, (h.can || []).length)));
   if (!sure && !M.setup.tut && fits) { confirmBox(`You still have <b>${left} Rift Orb${left > 1 ? 's' : ''}</b> to spend. Fight anyway?`, 'Fight', () => fight(true)); return; }
   M.lineups[0].units.forEach(u => S.formation[u.hid] = { x: u.x, y: u.y }); persist();
   rebuildPreview(); M.rs.cmdAuto[0] = !!M.setup.tut; M.phase = 'fight'; M.acc = -0.45;
@@ -1289,7 +1336,7 @@ function panel() {
   else btns.innerHTML = `<button class="btn gold big off">FIGHT!</button>`; }
 }
 // ----- ability shop: switch on a hero's other abilities for Rift Orbs (setup only) -----
-function abShopFor(u) { return M && M.phase === 'setup' && !M.setup.tut && u.side === 0 && u.cap && !u.clone && !u.boss && !!HERO_ABILITIES[u.hid] && !!M.sides[0].board.find(h => h.hid === u.hid); }
+function abShopFor(u) { return M && M.phase === 'setup' && !M.setup.tut && !M.setup.pick && u.side === 0 && u.cap && !u.clone && !u.boss && !!HERO_ABILITIES[u.hid] && !!M.sides[0].board.find(h => h.hid === u.hid); }
 function abTileState(h, ab, k) {
   if (ab === h.ab) return 'free';
   if (exOf(h).includes(ab)) return 'on';

@@ -28,7 +28,7 @@ function newSave(now) {
     quests: null, shop: null, winCoins: { day: dayKey(now), n: 0 },
     stats: newStats(),
     formation: {}, ach: {}, heroStats: {}, adv: { st: {}, tries: {} }, run: null, runBest: 0,
-    settings: { sound: true, music: true, fast: false }, lastDiff: 'normal', tutorialDone: false, pendingEvents: [],
+    settings: { sound: true, music: true, fast: false, pick: false }, lastDiff: 'normal', tutorialDone: false, pendingEvents: [],
   };
   START_HEROES.forEach(h => s.heroes[h] = newHeroRec(1));
   return s;
