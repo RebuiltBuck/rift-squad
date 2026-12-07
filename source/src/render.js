@@ -207,6 +207,8 @@ function arenaBanner(arena, squad, w, h) {
 }
 
 // ---------- battle view ----------
+// level plate colours: [fill, shade, text] for levels 1-4
+const LV_COL = [['#c9c3db', '#8f88a8', '#140c22'], ['#5fe08a', '#2f9a55', '#0b2a16'], ['#5fb8ff', '#2f78c0', '#0b1a33'], ['#ffd23f', '#c99a10', '#3a2600']];
 const BV = { low: null, lg: null, cv: null, g: null, scale: 1, dpr: 1, floor: null, fx: [], floats: [], raf: 0, speed: 1 };
 
 // re-fit the board whenever its area changes size (top bar / bottom row changing), not just on window resize
@@ -334,7 +336,7 @@ function bvDraw(V, now) {
     for (const dr of rs.drones || []) { const o = byUid(rs, dr.owner); if (!o || !o.alive) continue; const p = unitPos(o, V.rt); g.drawImage(sprCanvas('i_drone'), Math.round(p[0] * TILE + 6 + Math.cos(t * 2) * 6), Math.round(p[1] * TILE - 10 + Math.sin(t * 4) * 2), 12, 12); }
   }
   // units (back to front)
-  BV.hpLabels = [];
+  BV.hpLabels = []; BV.lvLabels = [];
   const dtF = Math.min(0.1, (now - (BV.lastNow || now)) / 1000); BV.lastNow = now;
   const half = v => Math.round(v * 2) / 2;
   const list = rs.units.map(u => { const v = V.vis[u.uid] || (V.vis[u.uid] = { flash: 0, deadAt: 0, lunge: null, leapT: 0 }); const p = unitPos(u, V.rt); return { u, v, p }; })
@@ -377,6 +379,8 @@ function bvDraw(V, now) {
     if (v.castT && now - v.castT < 260) z += Math.sin((now - v.castT) / 260 * Math.PI) * 3;
     if (u.st.floatT > 0 && u.st.floatT > V.rt) z += 5 + Math.sin(t * 5) * 1.5;
     if (v.spinT && now - v.spinT < 320) face = Math.floor((now - v.spinT) / 60) % 2 ? 1 : -1;
+    // level-up hop (Pick & Upgrade)
+    if (v.lvT && now - v.lvT < 650) { const q = (now - v.lvT) / 650; z += Math.sin(q * Math.PI) * 9; if (q < 0.7) lift = 2; }
     // winners celebrate: staggered hops, turning to face the other way each jump
     if (V.cheer && u.alive && u.side === V.cheer.side && V.mode === 'fight') {
       const ph = (now - V.cheer.t0) / 1000 * (V.cheer.big ? 7 : 6) - (u.x * 0.7 + u.y * 0.4);
@@ -412,6 +416,7 @@ function bvDraw(V, now) {
     if (u.alive && u.st.stunT > V.rt && (u.st.stunKind === 'freeze' || u.st.stunKind === 'wrap')) { g.globalAlpha = 0.45 * alpha; drawSpr(heroFrame(u.hid, 0, 0, false, true)); g.globalAlpha = alpha; if (u.st.stunKind === 'wrap') for (let i = 0; i < 3; i++) pxRect(g, px + 1, py + 5 + i * 5, sw - 2, 1, '#b8a88a'); }
     if (u.alive && rs.tiles[u.y * BW + u.x] === 'bush' && k >= 1) drawBushTop(g, u.x * TILE, u.y * TILE);
     if (u.cap && V.mode !== 'fight') drawCrown(g, px + 4, by0 + foot - headH - half(z) - 4 + br);
+    if (BV.showLv && V.mode !== 'fight' && u.alive && !u.clone) BV.lvLabels.push({ x: bx0 + cxo + 6.5, y: by0 + foot - headH - half(z) - 2 + br, lv: 1 + (u.nEx || 0), a: alpha, pop: v.lvT && now - v.lvT < 650 ? (now - v.lvT) / 650 : 0 });
     if (u.alive && V.mode === 'fight') {
       if (u.st.shield > 0 && u.st.shieldT > rs.t) { g.globalAlpha = 0.45 + 0.2 * Math.sin(t * 8); g.fillStyle = '#4ff0ff'; g.fillRect(px - 1, py + 2, 1, shh - 4); g.fillRect(px + sw, py + 2, 1, shh - 4); g.fillRect(px + 2, py - 1, sw - 4, 1); g.globalAlpha = alpha; }
       const sk = u.st.stunKind;
@@ -434,7 +439,8 @@ function bvDraw(V, now) {
       if (u.st.shield > 0 && u.st.shieldT > rs.t) pxRect(g, bx, bty + 0.5, Math.min(BWD, Math.max(1, Math.round(BWD * u.st.shield / u.maxHp))), 1.5, '#4ff0ff');
       if (!startAb) pxRect(g, bx, bty + 2.5, Math.max(0, Math.round(BWD * Math.min(1, u.charge / u.cd))), 1, u.charge >= u.cd ? '#ffffff' : '#b36bff');
       if (u.cap) { pxRect(g, bx + BWD + 1, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, bx + BWD + 1.5, bty, 2, 2, '#ffd23f'); }
-      const nx = u.nEx || 0, px0 = bx + BWD + 1 + (u.cap ? 3 : 0); for (let k = 0; k < nx; k++) { pxRect(g, px0 + k * 3, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, px0 + k * 3 + 0.5, bty, 2, 2, '#d6b3ff'); } // bought abilities
+      if (BV.showLv && !u.clone) BV.lvLabels.push({ x: bx + BWD + 4.5 + (u.cap ? 3 : 0), y: bty + 1.2, lv: 1 + (u.nEx || 0), a: alpha, pop: 0, small: true });
+      const nx = BV.showLv ? 0 : u.nEx || 0, px0 = bx + BWD + 1 + (u.cap ? 3 : 0); for (let k = 0; k < nx; k++) { pxRect(g, px0 + k * 3, bty - 0.5, 3, 3, '#1b1325'); pxRect(g, px0 + k * 3 + 0.5, bty, 2, 2, '#d6b3ff'); } // bought abilities
       BV.hpLabels.push({ x: bx - 1.5, y: bty + 1.6, hp: u.hp + (u.st.shield > 0 && u.st.shieldT > rs.t ? 0 : 0), col: u.st.shield > 0 && u.st.shieldT > rs.t ? '#9ff8ff' : '#ffffff', a: alpha });
     }
     g.globalAlpha = 1;
@@ -530,6 +536,14 @@ function bvDraw(V, now) {
       g.globalAlpha = 0.5 * (1 - k); g.fillStyle = f.color; g.fillRect(cx - w - 2, y0, w * 2 + 4, len);
       g.globalAlpha = 1 - k * 0.6; g.fillStyle = f.color; g.fillRect(cx - w / 2 - 1, y0, w + 2, len);
       g.fillStyle = '#ffffff'; g.fillRect(cx - Math.max(1, w / 4), y0, Math.max(2, w / 2), len); g.globalAlpha = 1;
+    } else if (f.type === 'lvlup') {
+      const cx = f.x * TILE + 9, gy = f.y * TILE + 17, c = f.color || '#ffd23f';
+      g.globalAlpha = Math.max(0, 1 - k * 1.2); const cw = Math.max(1, 12 * (1 - k * 0.7)), ch = 34 * Math.min(1, k * 4);
+      g.fillStyle = c; g.fillRect(cx - cw / 2, gy - ch, cw, ch); g.fillStyle = '#ffffff'; g.fillRect(cx - cw / 6, gy - ch, Math.max(1, cw / 3), ch);
+      g.globalAlpha = 1 - k; g.strokeStyle = c; g.lineWidth = 1; const rw = 6 + k * 22; g.strokeRect(cx - rw / 2 + 0.5, gy - 2 - k * 3 + 0.5, rw, 4 + k * 6);
+      for (let i = 0; i < 10; i++) { const a = i * 2.4 + f.seed, q = Math.min(1, k * 1.3 + (i % 3) * 0.05), sx = cx + Math.cos(a) * (4 + q * 9), sy = gy - 4 - q * (18 + (i % 4) * 5);
+        g.globalAlpha = Math.max(0, 1 - q); pxRect(g, sx, sy, i % 2 ? 1 : 2, i % 2 ? 1 : 2, i % 3 ? c : '#ffffff'); }
+      g.globalAlpha = 1;
     } else if (f.type === 'ring') {
       g.strokeStyle = f.color; g.globalAlpha = 1 - k; g.lineWidth = 1; g.strokeRect(f.x * TILE + 0.5 - k * 6, f.y * TILE + 0.5 - k * 6, TILE - 1 + k * 12, TILE - 1 + k * 12); g.globalAlpha = 1;
     }
@@ -542,7 +556,15 @@ function bvDraw(V, now) {
   // health numbers next to each bar
   G.font = `${Math.round(6.2 * S)}px Jersey, monospace`; G.textAlign = 'right'; G.textBaseline = 'middle'; G.lineJoin = 'round'; G.lineWidth = Math.max(2, S * 1.2); G.strokeStyle = '#140c22';
   for (const l of BV.hpLabels || []) { G.globalAlpha = l.a; const x = Math.round(l.x * S) + shx, y = Math.round((l.y + PADT) * S) + shy; G.strokeText(String(l.hp), x, y); G.fillStyle = l.col; G.fillText(String(l.hp), x, y); }
-  G.globalAlpha = 1;
+  // hero levels (Pick & Upgrade): a little coloured plate with the number
+  for (const l of BV.lvLabels || []) {
+    const c = LV_COL[Math.min(LV_COL.length - 1, l.lv - 1)], sc = (l.small ? 0.85 : 1) * (1 + (l.pop ? Math.sin(l.pop * Math.PI) * 0.6 : 0));
+    const w = 6 * S * sc, h = 6.4 * S * sc, x = Math.round(l.x * S) + shx, y = Math.round((l.y + PADT) * S) + shy;
+    G.globalAlpha = l.a; G.fillStyle = '#140c22'; G.fillRect(x - w / 2 - S * 0.6, y - h / 2 - S * 0.6, w + S * 1.2, h + S * 1.2);
+    G.fillStyle = c[0]; G.fillRect(x - w / 2, y - h / 2, w, h); G.fillStyle = c[1]; G.fillRect(x - w / 2, y + h / 2 - S, w, S);
+    G.font = `${Math.round(6.6 * S * sc)}px Jersey, monospace`; G.textAlign = 'center'; G.fillStyle = c[2]; G.fillText(String(l.lv), x, y + S * 0.2);
+  }
+  G.textAlign = 'right'; G.globalAlpha = 1;
   BV.floats = BV.floats.filter(f => now < f.t0 + f.dur);
   for (const f of BV.floats) {
     const k = (now - f.t0) / f.dur; const size = Math.round((f.size || 7) * S);

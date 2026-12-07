@@ -924,3 +924,4 @@ img.sm { width: 12px; height: 12px; }
 .pkab { display: flex; flex-direction: column; gap: 6px; }
 .pkab-t { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: #2a2155; border: 3px solid #b36bff; border-radius: 12px; padding: 8px; color: #fff; font: inherit; }
 .pkab-t img.ib { width: 32px; height: 32px; flex: none; } .pkab-t small { display: block; font-size: 14px; color: #d8d0f0; line-height: 1.2; margin-top: 2px; }
+.bslots.many img.sk { width: 12px; height: 12px; }

@@ -735,6 +735,9 @@ function aiStyleFor(seed) { return AI_STYLES[(seed >>> 0) % AI_STYLES.length]; }
 const AREA_ABS = new Set(['fireball', 'flamering', 'firewall', 'avalanche', 'chain', 'blackhole', 'pepper', 'cauldron', 'zerog', 'whirl', 'quake', 'cannon', 'missiles', 'bomb', 'laser', 'scrap', 'shuriken', 'sandstorm']);
 // ----- Pick & Upgrade format (test setting): 3 hero picks a round + 1 reroll; picking a hero you already have adds one of its abilities -----
 const PICK_N = 3, PICK_REROLLS = 1, PICK_MAX_AB = 3;
+// more Rift Orbs in this format: 6 in round 1, +2 every round (+1 after losing a round)
+const PICK_ORBS0 = 6, PICK_ORBS_STEP = 2;
+function pickCap(round, lostLast) { return PICK_ORBS0 + PICK_ORBS_STEP * Math.max(0, round - 1) + (lostLast ? COMEBACK_SLOTS : 0); }
 const pickRoom = h => Math.min(PICK_MAX_AB, ((h && h.can) || []).length);
 function pickPool(side) { return [...side.board.filter(h => exOf(h).length < pickRoom(h)), ...side.bench]; }
 function rollPicks(side, rnd) { const pool = pickPool(side).slice(); const out = [];

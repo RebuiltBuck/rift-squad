@@ -878,7 +878,7 @@ function beginMatch(setup, saved) {
   M.rs = { t: 0, tiles: eb.tiles, obs: eb.obs, units: [], winner: null };
   BV.speed = S.settings.fast ? 0.6 : 1;
   $('#battle').classList.remove('hidden');
-  bvInit($('#bc')); requestAnimationFrame(() => bvLayout());
+  bvInit($('#bc')); requestAnimationFrame(() => bvLayout()); BV.showLv = !!setup.pick;
   const loop = nowT => { if (!M) return; frame(nowT); M.raf = requestAnimationFrame(loop); }; M.raf = requestAnimationFrame(loop);
   S.activeBattle = !setup.tut; persist(); saveMatch();
   musicMode('calm', true); musicStart(setup.arena);
@@ -927,7 +927,7 @@ function picksHTML() {
     if (o.bought) return `<div class="bcard pk sold"><small>${h ? 'Done' : 'Placed'}</small></div>`;
     return `<button class="bcard pk ${cost > left ? 'off' : 'fit'} ${h ? 'up' : ''}" data-pk="${o.hid}"><img class="px" src="${sprURL(o.hid)}" alt="">${orbsHTML(cost, 'corner')}${typeTag(o.hid, 'sm')}${h ? `<span class="pkup">${icon('i_lvup', 'ii')}</span><span class="upst">${'<i></i>'.repeat(n)}</span>` : ''}</button>`; }).join('');
   const rr = `<button class="bcard pk rr ${M.rerolls > 0 ? '' : 'off'}" id="pk-rr" aria-label="Reroll">${icon('i_whirl', 'ib')}<small>${M.rerolls > 0 ? 'Reroll' : 'Used'}</small></button>`;
-  return `<div class="bslots" aria-label="Rift Orbs ${used} of ${cap}">${socksHTML()}</div><div class="bcards">${cards || '<span class="tiny mute">Nothing left to pick</span>'}${rr}</div>`;
+  return `<div class="bslots ${cap > 10 ? 'many' : ''}" aria-label="Rift Orbs ${used} of ${cap}">${socksHTML()}</div><div class="bcards">${cards || '<span class="tiny mute">Nothing left to pick</span>'}${rr}</div>`;
 }
 function wirePicks(el) {
   el.querySelectorAll('[data-pk]').forEach(b => { const hid = b.dataset.pk;
@@ -937,6 +937,18 @@ function wirePicks(el) {
     if (!M || M.phase !== 'setup') return;
     if (!(M.rerolls > 0)) { toast('1 reroll a round'); return; }
     M.rerolls--; M.picks = rollPicks(M.sides[0], matchRnd('pk' + M.round + ':' + (++M.rr))); SFX.tap(); buzz(10); panel(); };
+}
+// the level-up moment: light column, sparks, a hop, the badge pops, a rising jingle
+function levelUpFx(hid, ab) {
+  const u = M.rs.units.find(q => q.side === 0 && q.hid === hid); if (!u) return;
+  const lv = 1 + exOf(M.sides[0].board.find(h => h.hid === hid)).length, col = LV_COL[Math.min(LV_COL.length - 1, lv - 1)][0], now = bvNow();
+  const v = M.vis[u.uid] || (M.vis[u.uid] = { flash: 0, deadAt: 0, lunge: null, leapT: 0 }); v.lvT = now; v.flash = now + 260;
+  bvFx({ type: 'lvlup', x: u.x, y: u.y, dur: 1100, raw: true, color: col, seed: Math.random() * 6 });
+  bvFx({ type: 'ring', x: u.x, y: u.y, dur: 500, raw: true, color: '#ffffff', delay: 120 });
+  bvFloat(u.x, u.y - 0.9, `LEVEL ${lv}!`, col, 9, 1300);
+  setTimeout(() => { if (M) bvFloat(u.x, u.y - 0.4, ABILITIES[ab].name, '#ffffff', 7, 1200, ABILITIES[ab].icon); }, 280);
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.1, 'square', 0.035, null, i * 0.07)); tone(1568, 0.25, 'triangle', 0.03, null, 0.3);
+  bvShake(1.2, 180); buzz([15, 40, 25]);
 }
 // picking a hero you already have: choose one of its abilities to add
 function pickUpgrade(hid) {
@@ -951,8 +963,8 @@ function pickUpgrade(hid) {
     if (!M || M.phase !== 'setup' || pickCost(side, hid) > freeSlots()) { m.close(); return; }
     h.ex = [...exOf(h), b.dataset.a]; const L = M.lineups[0].units.find(x => x.hid === hid); if (L) L.ex = h.ex;
     const o = (M.picks || []).find(q => q.hid === hid && !q.bought); if (o) o.bought = true;
-    m.close(); SFX.heal(); buzz(15); const sel = M.sel; rebuildPreview(); M.sel = sel; panel();
-    toast(`${icon(ABILITIES[b.dataset.a].icon, 'ii')} ${esc(HERO[hid].name)} learned <b>${esc(ABILITIES[b.dataset.a].name)}</b>`); });
+    m.close(); const sel = M.sel; rebuildPreview(); M.sel = sel; panel();
+    levelUpFx(hid, b.dataset.a); });
 }
 // ----- Rift Orbs (hero cost) -----
 const ORB_GOLD = { b: '#ffd23f', h: '#fff3a8', w: '#ffffff', B: '#b37a00' };
@@ -1044,7 +1056,8 @@ async function prepRound() {
   const moved = setRoundBoard(r);
   if (moved && r > 1) { await hazardShift(); if (!M) return; }
   // slots: the limit grows every round, and whoever lost the last round gets 1 extra
-  M.caps = M.setup.orbs ? [M.setup.orbs, M.setup.orbs + (M.setup.foeOrbs || 0)] : [sideCap(r, M.lastW === 1), sideCap(r, M.lastW === 0) + (M.setup.foeOrbs || 0)];
+  const capF = M.setup.pick ? pickCap : sideCap;
+  M.caps = M.setup.orbs ? [M.setup.orbs, M.setup.orbs + (M.setup.foeOrbs || 0)] : [capF(r, M.lastW === 1), capF(r, M.lastW === 0) + (M.setup.foeOrbs || 0)];
   if (!M.setup.fixedFoe) { if (M.setup.pick) aiPickOffers(M.sides[1], M.caps[1], M.style || 'mix', D, matchRnd('fb' + r)); else aiPickBoard(M.sides[1], M.caps[1], M.style || 'mix', D, matchRnd('fb' + r), M.prev[0]); }
   if (r === 1 && M.setup.tut) autoFill(M.sides[0], M.caps[0]); else trimBoard(M.sides[0], M.caps[0]);
   if (M.setup.pick) { M.picks = rollPicks(M.sides[0], matchRnd('pk' + r + ':' + (M.rr = 0))); M.rerolls = PICK_REROLLS; }
