@@ -939,6 +939,31 @@ img.sm { width: 12px; height: 12px; }
 .pkab-t { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: #2a2155; border: 3px solid #b36bff; border-radius: 12px; padding: 8px; color: #fff; font: inherit; }
 .pkab-t img.ib { width: 32px; height: 32px; flex: none; } .pkab-t small { display: block; font-size: 14px; color: #d8d0f0; line-height: 1.2; margin-top: 2px; }
 .bslots.many img.sk { width: 12px; height: 12px; }
+/* ---- Pick & Upgrade: big pick cards fill the bottom of the screen, FIGHT sits up beside the orb meter ---- */
+#battle.pickm .bpanel { height: calc(170px + var(--sab) * .55); }
+#battle.pksetup .bpanel:not(.solo) .bleft { position: absolute; left: 8px; right: 8px; top: 6px; bottom: calc(5px + var(--sab) * .55); height: auto; }
+#battle.pksetup .bpanel:not(.solo) .bbtns2 { position: absolute; top: 6px; right: 8px; z-index: 3; }
+#battle.pksetup .bpanel:not(.solo) .bbtns2 .btn.big { font-size: 27px; height: 48px; min-height: 48px; padding: 0 24px; display: flex; align-items: center; }
+#battle.pksetup .bbench { top: 0; height: auto; gap: 8px; justify-content: flex-start; }
+#battle.pksetup .bbench .bslots { height: 48px; flex: none; padding: 0 10px; gap: 2px; }
+#battle.pksetup .bbench .bslots img.sk { width: 20px; height: 20px; }
+#battle.pksetup .bbench .bslots.many img.sk { width: 13px; height: 13px; }
+#battle.pksetup .binfo { top: 56px; min-height: 0; max-height: none; }
+.bcards.pkrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0; flex: 1; min-height: 0; align-items: stretch; }
+.pkrow .pkempty { grid-column: span 3; align-self: center; text-align: center; }
+.pkrow .bcard.pk { width: auto; height: auto; min-height: 0; border-width: 3px; border-radius: 12px; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 2px 6px; box-shadow: 0 4px 0 #0009; }
+.pkrow .bcard.pk img.hs { width: 62px; height: 62px; margin-top: 4px; }
+.pkrow .bcard.pk .orbs.corner { top: 5px; left: 5px; padding: 2px 3px; border-radius: 6px; }
+.pkrow .bcard.pk .orbs.corner img { width: 13px; height: 13px; }
+.pkrow .bcard.pk .tytag.sm { top: 5px; right: 5px; bottom: auto; width: 21px; height: 21px; border-radius: 6px; } .pkrow .bcard.pk .tytag.sm img { width: 14px; height: 14px; }
+.pkrow .pkn { display: block; max-width: 100%; padding: 0 4px; font-size: 16px; line-height: 1.1; color: #fff; text-shadow: 0 2px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pkrow .pkn.lv { display: flex; align-items: center; gap: 2px; color: #e2c4ff; } .pkrow .pkn.lv img { width: 16px; height: 16px; }
+.pkrow .bcard.pk.up { background: #2a1646e6; }
+.pkrow .bcard.pk .upst { position: absolute; left: 50%; bottom: auto; top: 6px; transform: translateX(-50%); }
+.pkrow .bcard.pk.off .pkn { color: #8a84a8; }
+.pkrow .bcard.pk.rr img.ib { width: 54px !important; height: 54px !important; margin: 0 0 -2px; }
+.pkrow .bcard.pk.rr .pkn { color: #cfe6ff; } .pkrow .bcard.pk.rr.off .pkn { color: #8a84a8; }
+.pkrow .bcard.pk.sold { border-width: 3px; } .pkrow .bcard.pk.sold small { position: static; font-size: 16px; }
 </style>
 </head>
 <body>
@@ -4669,9 +4694,10 @@ function picksHTML() {
   const side = M.sides[0], cap = M.caps ? M.caps[0] : 0, used = slotsUsed(side.board), left = cap - used;
   const cards = (M.picks || []).map(o => { const h = side.board.find(x => x.hid === o.hid), cost = pickCost(side, o.hid), n = h ? exOf(h).length : 0;
     if (o.bought) return `<div class="bcard pk sold"><small>${h ? 'Done' : 'Placed'}</small></div>`;
-    return `<button class="bcard pk ${cost > left ? 'off' : 'fit'} ${h ? 'up' : ''}" data-pk="${o.hid}"><img class="px" src="${sprURL(o.hid)}" alt="">${orbsHTML(cost, 'corner')}${typeTag(o.hid, 'sm')}${h ? `<span class="pkup">${icon('i_lvup', 'ii')}</span><span class="upst">${'<i></i>'.repeat(n)}</span>` : ''}</button>`; }).join('');
-  const rr = `<button class="bcard pk rr ${M.rerolls > 0 ? '' : 'off'}" id="pk-rr" aria-label="Reroll">${icon('i_whirl', 'ib')}<small>${M.rerolls > 0 ? 'Reroll' : 'Used'}</small></button>`;
-  return `<div class="bslots ${cap > 10 ? 'many' : ''}" aria-label="Rift Orbs ${used} of ${cap}">${socksHTML()}</div><div class="bcards">${cards || '<span class="tiny mute">Nothing left to pick</span>'}${rr}</div>`;
+    // big card: cost top-left, type top-right, the hero, then its name (or the level it goes up to)
+    return `<button class="bcard pk ${cost > left ? 'off' : 'fit'} ${h ? 'up' : ''}" data-pk="${o.hid}"><img class="px hs" src="${sprURL(o.hid)}" alt="">${orbsHTML(cost, 'corner')}${typeTag(o.hid, 'sm')}${h ? `<span class="upst">${'<i></i>'.repeat(n)}</span><span class="pkn lv">${icon('i_lvup', 'ii')}Lv ${n + 2}</span>` : `<span class="pkn">${esc(HERO[o.hid].name)}</span>`}</button>`; }).join('');
+  const rr = `<button class="bcard pk rr ${M.rerolls > 0 ? '' : 'off'}" id="pk-rr" aria-label="Reroll">${icon('i_whirl', 'ib')}<span class="pkn">${M.rerolls > 0 ? 'Reroll' : 'Used'}</span></button>`;
+  return `<div class="bslots ${cap > 10 ? 'many' : ''}" aria-label="Rift Orbs ${used} of ${cap}">${socksHTML()}</div><div class="bcards pkrow">${cards || '<span class="tiny mute pkempty">Nothing left to pick</span>'}${rr}</div>`;
 }
 function wirePicks(el) {
   el.querySelectorAll('[data-pk]').forEach(b => { const hid = b.dataset.pk;
@@ -5067,6 +5093,8 @@ function panel() {
   if (!M) return;
   const rs = M.rs, capH = HERO[M.sides[0].captain], E = EVENTS[M.setup.event];
   const u = M.sel && byUid(rs, M.sel);
+  // Pick & Upgrade: a taller bottom all match (so the board never jumps), the big pick cards fill it in setup
+  $('#battle').classList.toggle('pickm', !!M.setup.pick); $('#battle').classList.toggle('pksetup', !!M.setup.pick && M.phase === 'setup');
   $('#b-info').classList.toggle('shop', !!(u && abShopFor(u)));
   if (u && abShopFor(u)) { $('#b-info').innerHTML = abShopHTML(u.hid); wireAbShop(u.hid); }
   else if (u) {
